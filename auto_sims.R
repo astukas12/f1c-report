@@ -35,6 +35,12 @@ sl <- tryCatch(fromJSON(rawToChar(curl_fetch_memory(sprintf(
 # ETR pull into a temp dir, so a stale page never overwrites this week's file; returns NULL + reason on failure
 tmp <- file.path(tempdir(), "etr"); dir.create(tmp, showWarnings = FALSE)
 etr_try <- function() {
+  # a fresh ETR file for this week from the Claude-free Chrome pull (etr_auto_pull.py, run first by sims_run.ps1 -TryEtr;
+  # already checked against this week's matchups) is used as is; else the saved-login curl pull below (30 Nov 2026)
+  fresh <- list.files("data/etr", sprintf("^ETR_Week%d_Projections_.*\\.csv$", WEEK), full.names = TRUE)
+  fresh <- fresh[difftime(Sys.time(), file.mtime(fresh), units = "hours") < 3]
+  if (length(fresh)) { f <- fresh[which.max(file.mtime(fresh))]; cat("Using fresh ETR file", basename(f), "\n")
+    return(list(code = 0, f = f, p = read.csv(f, check.names = FALSE))) }
   f <- tryCatch(etr_week_pull(WEEK, dir = tmp, quiet = TRUE), error = function(e) e)
   if (inherits(f, "error")) return(list(code = 3, why = paste("ETR pull failed:", conditionMessage(f))))
   p <- read.csv(f, check.names = FALSE)

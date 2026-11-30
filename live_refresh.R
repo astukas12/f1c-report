@@ -159,7 +159,14 @@ if (MODE == "gts") {
 etr_note <- ""
 if (MODE == "roster" && is.null(PROJF) && ("--etr" %in% args || format(Sys.Date(), "%u") %in% c("5", "6")) && !DRY) {
   FANTASY <- "C:/Users/astuk/OneDrive/Documents/nascaR/Fantasy"
-  r <- tryCatch({
+  # Claude-free Chrome pull first (etr_auto_pull.py, 30 Nov 2026): it saves only a table on this week's matchups;
+  # if it saves nothing, the saved-login pull below, then the last file / Rotowire, as before
+  t0 <- Sys.time()
+  ap <- suppressWarnings(system2("python", c("-I", "etr_auto_pull.py"), stdout = TRUE, stderr = TRUE, timeout = 600))
+  newf <- list.files("data/etr", sprintf("^ETR_Week%d_Projections_.*\\.csv$", WEEK), full.names = TRUE)
+  newf <- newf[file.mtime(newf) >= t0 - 5]
+  r <- if (length(newf)) sprintf("fresh ETR %s (Chrome auto pull)", basename(newf[which.max(file.mtime(newf))])) else tryCatch({
+    cat("ETR auto pull saved nothing:", tail(ap, 1), "\n")
     source(file.path(FANTASY, "F1C_ETR_Pull.R"), local = TRUE)
     tmp <- file.path(tempdir(), "etr"); dir.create(tmp, showWarnings = FALSE)
     f <- etr_week_pull(WEEK, dir = tmp, quiet = TRUE); p <- read.csv(f, check.names = FALSE)
