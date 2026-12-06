@@ -8,7 +8,8 @@
 # simulated lognormal with median = ETR projection and 90th pct = ETR ceiling.
 # Players are independent, so stacked lineups are slightly understated.
 
-suppressPackageStartupMessages({library(dplyr); library(stringr); library(tidyr); library(ffscrapr)})
+suppressPackageStartupMessages({library(dplyr); library(stringr); library(tidyr)})
+if (!exists("mfl_getendpoint")) source("R/mfl_api.R")   # not ffscrapr: checkmate.dll is blocked (25 Nov 2026)
 
 SIM_N    <- 50000
 SIM_SLOTS <- list(c("QB", 1), c("RB", 2), c("WR", 3), c("TE", 1))
@@ -135,6 +136,31 @@ sim_board <- function(lg, week, proj = NULL, gts = NULL, final = character()) {
 # keep > 0: also return the first `keep` draws per board row (attr "draws": matrix rows = board rows, before
 # finished games are locked to actuals) and the GTS SimIDs they came from (attr "pick"), so the live page ships a
 # subsample of THIS run instead of re-simming (19 Nov 2026: Sim Center and live page are one sim).
+# ETR-only players (games without a GTS sheet): the standard normals behind their lognormal draws, correlated within
+# each NFL game by role -- QB, RB1-2, WR1-3, TE1 for both teams -- from the copula fitted on GTS sims
+# (R/copula_fit.R -> data/cache/etr_copula.rds). Other players, or no copula file, stay independent. (23 Nov 2026)
+etr_normals <- function(b, n) {
+  Z <- matrix(rnorm(n * nrow(b)), n)
+  if (Sys.getenv("F1C_COPULA") != "1" || !nrow(b)) return(Z)   # off unless asked: ETR is a placeholder until the GTS sheets land (Andrew, 23 Nov)
+  R <- tryCatch(readRDS("data/cache/etr_copula.rds")$R, error = function(e) NULL)
+  if (is.null(R)) return(Z)
+  U <- chol(R); roles <- c("QB", "RB1", "RB2", "WR1", "WR2", "WR3", "TE1"); need <- c(QB = 1, RB = 2, WR = 3, TE = 1)
+  opp <- if ("Opp" %in% names(b)) norm_team(sub("^@", "", ifelse(is.na(b$Opp), "", b$Opp))) else rep("", nrow(b))
+  slot <- rep(NA_integer_, nrow(b))
+  for (tm in unique(b$nfl)) for (p in names(need)) {
+    ix <- which(b$nfl == tm & b$pos == p); ix <- head(ix[order(-b$med[ix])], need[[p]])
+    for (j in seq_along(ix)) slot[ix[j]] <- match(if (p == "QB") "QB" else if (p == "TE") "TE1" else paste0(p, j), roles)
+  }
+  # one 14-wide block of correlated normals per game (team listed first alphabetically takes columns 1-7)
+  key <- ifelse(opp == "" | is.na(opp), b$nfl, ifelse(b$nfl < opp, paste(b$nfl, opp), paste(opp, b$nfl)))
+  for (k in unique(key[!is.na(slot)])) {
+    W <- matrix(rnorm(n * 14), n) %*% U
+    first <- strsplit(k, " ")[[1]][1]
+    for (i in which(key == k & !is.na(slot))) Z[, i] <- W[, slot[i] + if (b$nfl[i] == first) 0 else 7]
+  }
+  Z
+}
+
 sim_week <- function(lg, week, board = NULL, nsim = SIM_N, seed = 42, gts = NULL, keep = 0) {
   board <- board %||% sim_board(lg, week, gts = gts)
   set.seed(seed)
@@ -145,22 +171,27 @@ sim_week <- function(lg, week, board = NULL, nsim = SIM_N, seed = 42, gts = NULL
   gdraw <- NULL
   # GTS: one SimID per simulated week, shared by every GTS player, so players in the same game
   # (on any F1C team) come from the same simulated game. Fewer GTS sims than nsim: resampled.
-  if (!is.null(gts) && any(board$src == "gts" & !is.na(board$gkey))) {
+  if (!is.null(gts) && any((board$src == "gts" | board$gts_team %in% TRUE) & !is.na(board$gkey))) {
     sims  <- sort(unique(gts$SimID))
     pick  <- sims[sample.int(length(sims), nsim, replace = length(sims) < nsim)]
-    need  <- unique(board$gkey[board$src == "gts" & !is.na(board$gkey)])
+    # finished players too: their pre-game draws ship to the live page (history rebuilt from play-by-play needs them)
+    need  <- unique(board$gkey[(board$src == "gts" | (board$done & board$gts_team %in% TRUE)) & !is.na(board$gkey)])
     gw    <- gts %>% mutate(gkey = paste(player, team, sep = "|")) %>% filter(gkey %in% need)
     gdraw <- lapply(split(gw, gw$gkey), function(d) { v <- numeric(max(sims)); v[d$SimID] <- d$pts; v[pick] })
   }
+  # ETR players' normals for the whole slate at once, so players in the same game are correlated (any F1C team)
+  erow <- which((board$src == "etr" | (board$done & !(board$gts_team %in% TRUE & !is.na(board$gkey)))) & board$med > 0)
+  zcol <- integer(nrow(board)); zcol[erow] <- seq_along(erow)
+  ZE <- if (length(erow)) etr_normals(board[erow, ], nsim) else NULL
   scores <- sapply(ids, function(fid) {
     d <- board %>% filter(franchise_id == fid)
     m <- matrix(0, nsim, nrow(d))
-    live <- which(d$src == "etr" & d$med > 0)
+    live <- which((d$src == "etr" | (d$done & !(d$gts_team %in% TRUE & !is.na(d$gkey)))) & d$med > 0)
     if (length(live))
       m[, live] <- matrix(d$med[live], nsim, length(live), byrow = TRUE) *
-        exp(sweep(matrix(rnorm(nsim * length(live)), nsim), 2, d$sigma[live], "*") -
+        exp(sweep(ZE[, zcol[d$.i[live]], drop = FALSE], 2, d$sigma[live], "*") -
             matrix(d$sigma[live]^2 / 2, nsim, length(live), byrow = TRUE))
-    if (!is.null(gdraw)) for (j in which(d$src == "gts" & !is.na(d$gkey))) m[, j] <- gdraw[[d$gkey[j]]]
+    if (!is.null(gdraw)) for (j in which((d$src == "gts" | (d$done & d$gts_team %in% TRUE)) & !is.na(d$gkey))) if (!is.null(gdraw[[d$gkey[j]]])) m[, j] <- gdraw[[d$gkey[j]]]
     if (keep > 0) DR[d$.i, ] <<- t(m[seq_len(keep), , drop = FALSE])
     fixed <- which(d$done)
     if (length(fixed)) m[, fixed] <- matrix(d$actual[fixed], nsim, length(fixed), byrow = TRUE)

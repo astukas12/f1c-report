@@ -22,10 +22,9 @@ if (!file.exists(sprintf("data/cache/%d-week-%02d.rds", 2026, WEEK)) && !"--forc
   stop("make_live.R is for finished past weeks only; the current week comes from make_preview.R (one sim for both pages). --force to override.")
 N_LIVE <- 5000   # draws per player shipped to the browser (2 bytes each)
 
-# Projections: explicit path, else newest ETR then Rotowire file saved for this week by auto_sims.R
+# Projections: explicit path, else the newest ETR file saved for this week (no Rotowire, 3 Dec 2026)
 newest <- function(dir, pat) { f <- list.files(dir, pat, full.names = TRUE); if (length(f)) f[which.max(file.mtime(f))] }
-pf <- if (length(args) > 1) args[2] else newest("data/etr", sprintf("^ETR_Week%d_.*\\.csv$", WEEK)) %||%
-  newest("data/rw", sprintf("^RW_Week%d_.*\\.csv$", WEEK))
+pf <- if (length(args) > 1) args[2] else newest("data/etr", sprintf("^ETR_Week%d_.*\\.csv$", WEEK))
 PROJ <- if (is.null(pf)) read_etr() else read_etr(pf)
 GTS  <- load_gts(WEEK)
 message("Projections: ", basename(attr(PROJ, "file")), if (!is.null(GTS)) paste0(" + GTS (", length(attr(GTS, "games")), " games)"))
@@ -56,8 +55,10 @@ if (file.exists(wf)) {
 # Draws for every rostered skill player, whether or not his game has started (the browser decides what is locked)
 set.seed(42)
 D <- matrix(0, nrow(board), N_LIVE)
+if (Sys.getenv("F1C_ETR_ONLY") == "1") board <- board %>% mutate(how = ifelse(med > 0, "etr", "none"))   # test builds
 e <- which(board$how == "etr")
-if (length(e)) D[e, ] <- board$med[e] * exp(board$sigma[e] * matrix(rnorm(length(e) * N_LIVE), length(e)) - board$sigma[e]^2 / 2)
+if (length(e)) D[e, ] <- t(sweep(exp(sweep(etr_normals(board[e, ], N_LIVE), 2, board$sigma[e], "*") -
+                                     matrix(board$sigma[e]^2 / 2, N_LIVE, length(e), byrow = TRUE)), 2, board$med[e], "*"))
 g <- which(board$how == "gts")
 if (length(g)) {
   sims <- sort(unique(GTS$SimID))
@@ -117,7 +118,7 @@ out <- list(
 
 # Outputs: live/ here (the page's source) and the standalone site repo (F1C_LIVE_DIR, default GitHub/f1c-live)
 LIVE_DIR <- Sys.getenv("F1C_LIVE_DIR", file.path(Sys.getenv("USERPROFILE"), "OneDrive", "Documents", "GitHub", "f1c-live"))
-OUT_DIRS <- c("live", LIVE_DIR)
+OUT_DIRS <- if (nzchar(Sys.getenv("F1C_LIVE_TEST"))) Sys.getenv("F1C_LIVE_TEST") else c("live", LIVE_DIR)   # test builds go elsewhere
 for (d in OUT_DIRS) {
   dir.create(d, showWarnings = FALSE, recursive = TRUE)
   write_json(out, sprintf("%s/week-%02d.json", d, WEEK), auto_unbox = TRUE, digits = NA, dataframe = "rows")
@@ -129,8 +130,8 @@ for (d in OUT_DIRS) {
   else if (file.exists(tf)) file.remove(tf)
 }
 # The page opens the week listed here (the newest one built)
-cur <- tryCatch(read_json("live/current.json")$week, error = function(e) 0)
+cur <- if (nzchar(Sys.getenv("F1C_LIVE_TEST"))) Inf else tryCatch(read_json("live/current.json")$week, error = function(e) 0)
 if (WEEK >= cur) for (d in OUT_DIRS) write_json(list(week = WEEK), file.path(d, "current.json"), auto_unbox = TRUE)
-invisible(file.copy("live/index.html", file.path(LIVE_DIR, "index.html"), overwrite = TRUE))
+if (!nzchar(Sys.getenv("F1C_LIVE_TEST"))) invisible(file.copy("live/index.html", file.path(LIVE_DIR, "index.html"), overwrite = TRUE))
 message(sprintf("Live data: week %d, %d players with draws (%s draws each), %d games -> live/ and %s",
                 WEEK, length(keep), format(N_LIVE, big.mark = ","), nrow(games), LIVE_DIR))

@@ -4,11 +4,11 @@
 #                                     Mon 7:50 PM): sim any GTS slate sheet saved since the last run, then rebuild
 #   Rscript live_refresh.R --mfl      from the start of each game window: once a game is final (+10 min), MFL's official
 #                                     scores -> week-NN-mfl.json (the page shows them for final games)
-#   Friday and Saturday roster runs pull fresh ETR first (--etr forces it); Sunday is GTS.
+#   No projection fetches here: every run uses the newest ETR file (nightly 8:10 PM Chrome read, F1C_ETR_Chrome_Pull.ps1).
 #   options: --week N (default: Sleeper's current week)  --no-push  --dry-run (--gts: say what it would sim, change nothing)
-#            --proj <csv>  build from exactly this projection file (no Friday/Saturday ETR pull)
+#            --proj <csv>  build from exactly this projection file
 #                          (used to pin a file; both pages always come from one make_preview.R run).
-# Both run make_preview.R: ONE 50k sim (newest ETR/Rotowire projections, GTS draws where simmed) that writes the
+# Both run make_preview.R: ONE 50k sim (newest ETR projections, no Rotowire, GTS draws where simmed) that writes the
 # Sim Center files and the live data; it pushes f1c-live, then this re-renders and pushes the Sim Center (19 Nov 2026).
 # One line per run in logs/live_refresh.log.
 # auto_sims.R and manual make_preview.R runs publish the live page too (same run).
@@ -29,7 +29,18 @@ logl <- function(...) {
   line <- paste0(format(Sys.time(), "%Y-%m-%d %H:%M"), "  ", MODE, "  ", paste0(...))
   cat(line, "\n", file = "logs/live_refresh.log", append = TRUE); cat(line, "\n")
 }
-done <- function(code = 0) quit(save = "no", status = code)
+LOCK <- "logs/live_refresh_preview.lock"   # one sim / screenshot run at a time (22 Nov: stale runs piled up for days)
+done <- function(code = 0) { if (identical(Sys.getenv("F1C_LOCK_MINE"), "1")) unlink(LOCK); quit(save = "no", status = code) }
+pid_alive <- function(pid) { o <- suppressWarnings(tryCatch(system2("tasklist", c("/FI", shQuote(sprintf("PID eq %s", pid)), "/NH"), stdout = TRUE, stderr = FALSE), error = function(e) character())); any(grepl(sprintf("\\b%s\\b", pid), o)) }
+if (!("--mfl" %in% args) && !("--dry-run" %in% args)) {
+  if (file.exists(LOCK)) {
+    old <- readLines(LOCK, warn = FALSE)[1]
+    if (difftime(Sys.time(), file.mtime(LOCK), units = "mins") < 90 && !is.na(old) && nzchar(old) && pid_alive(old)) {
+      logl(sprintf("another live_refresh run (pid %s) is still going: skipped", old)); quit(save = "no", status = 0)
+    }
+  }
+  writeLines(as.character(Sys.getpid()), LOCK); Sys.setenv(F1C_LOCK_MINE = "1")
+}
 
 # ---- week ----
 wi <- match("--week", args)
@@ -38,6 +49,10 @@ WEEK <- if (!is.na(wi)) as.integer(args[wi + 1]) else
 if (is.na(WEEK) || WEEK < 1) WEEK <- tryCatch(as.integer(read_json("live/current.json")$week), error = function(e) NA_integer_)
 if (is.na(WEEK)) { logl("FAILED: could not tell the current week"); done(1) }
 
+# ---- no roster run on days with no games (Tue / Wed): nothing changes for the page (--force overrides) ----
+# (only once this week's page exists: a new week with nothing built yet goes ahead on Tue/Wed too, 25 Nov 2026)
+if (MODE == "roster" && !("--force" %in% args) && format(Sys.Date(), "%u") %in% c("2", "3") && file.exists(file.path(LIVE_DIR, sprintf("week-%02d.json", WEEK)))) { logl(sprintf("week %d: no games today (Tue/Wed), roster refresh skipped", WEEK)); done() }
+
 # ---- MFL: official scores once a player's game is over (browsers can't read MFL, so this publishes them) ----
 if (MODE == "mfl") {
   # Watcher (Andrew, 15 Nov 2026: "a single check per game once it goes final"): started at each game window, it
@@ -45,7 +60,7 @@ if (MODE == "mfl") {
   # one retry 30 minutes later only if MFL still has 0 for a rostered player ESPN shows with stats. Exits when every
   # game that has started is synced and nothing kicks off in the next 20 minutes.
   if (is.na(wi)) WEEK <- tryCatch(as.integer(read_json("live/current.json")$week), error = function(e) WEEK)   # the week the page shows
-  suppressPackageStartupMessages(library(ffscrapr))
+  source("R/mfl_api.R")   # not ffscrapr: checkmate.dll is blocked (25 Nov 2026)
   ESPN <- "https://site.api.espn.com/apis/site/v2/sports/football/nfl/"
   tc   <- function(a) c(WSH = "WAS", LAR = "LA")[a] %||% a
   MST  <- "logs/live_refresh_mfl_state.json"
@@ -118,8 +133,10 @@ if (MODE == "mfl") {
 }
 
 has <- function(dir, pat) length(list.files(dir, pat)) > 0
-if (!has("data/etr", sprintf("^ETR_Week%d_.*\\.csv$", WEEK)) && !has("data/rw", sprintf("^RW_Week%d_.*\\.csv$", WEEK))) {
-  logl(sprintf("week %d: no projections yet, skipped", WEEK)); done()
+# ETR only (3 Dec 2026, Andrew: "skip the rotowire ones completely"). ETR arrives from the nightly 8:10 PM Chrome read
+# (GTS/Common/tasks/F1C_ETR_Chrome_Pull.ps1). No ETR for this week yet = leave both pages as they are and wait for it.
+if (is.null(PROJF) && !has("data/etr", sprintf("^ETR_Week%d_.*[.]csv$", WEEK))) {
+  logl(sprintf("week %d: no ETR file for this week yet (waiting for the nightly ETR read), pages left as they are", WEEK)); done()
 }
 
 # ---- GTS: sheets saved since the last ingest ----
@@ -155,41 +172,21 @@ if (MODE == "gts") {
   label <- paste("GTS", paste(unique(sub("^\\d{4}-\\d{2}-\\d{2}_", "", ids)), collapse = " + "))
 }
 
-# ---- roster runs on Friday and Saturday (or --etr): pull fresh ETR first (saved login; Sunday is GTS) ----
+# ---- projections: every refresh uses the newest ETR file (the nightly 8:10 PM Chrome read saves it; 3 Dec 2026) ----
 etr_note <- ""
-if (MODE == "roster" && is.null(PROJF) && ("--etr" %in% args || format(Sys.Date(), "%u") %in% c("5", "6")) && !DRY) {
-  FANTASY <- "C:/Users/astuk/OneDrive/Documents/nascaR/Fantasy"
-  # Claude-free Chrome pull first (etr_auto_pull.py, 30 Nov 2026): it saves only a table on this week's matchups;
-  # if it saves nothing, the saved-login pull below, then the last file / Rotowire, as before
-  t0 <- Sys.time()
-  ap <- suppressWarnings(system2("python", c("-I", "etr_auto_pull.py"), stdout = TRUE, stderr = TRUE, timeout = 600))
-  newf <- list.files("data/etr", sprintf("^ETR_Week%d_Projections_.*\\.csv$", WEEK), full.names = TRUE)
-  newf <- newf[file.mtime(newf) >= t0 - 5]
-  r <- if (length(newf)) sprintf("fresh ETR %s (Chrome auto pull)", basename(newf[which.max(file.mtime(newf))])) else tryCatch({
-    cat("ETR auto pull saved nothing:", tail(ap, 1), "\n")
-    source(file.path(FANTASY, "F1C_ETR_Pull.R"), local = TRUE)
-    tmp <- file.path(tempdir(), "etr"); dir.create(tmp, showWarnings = FALSE)
-    f <- etr_week_pull(WEEK, dir = tmp, quiet = TRUE); p <- read.csv(f, check.names = FALSE)
-    # still last week's table? its matchups should match the ETR file already saved for this week
-    prev <- list.files("data/etr", sprintf("^ETR_Week%d_.*\\.csv$", WEEK), full.names = TRUE)
-    if (length(prev)) {
-      q <- read.csv(prev[which.max(file.mtime(prev))], check.names = FALSE)
-      mk <- function(d) unique(paste(d$Team, sub("^@", "", d$Opp)))
-      if (mean(mk(p) %in% mk(q)) < .6) stop("ETR table is not on week ", WEEK, " matchups")
-    }
-    out <- sprintf("data/etr/ETR_Week%d_Projections_%s.csv", WEEK, format(as.POSIXlt(Sys.time(), tz = "America/New_York"), "%m%d_%H%M"))
-    file.copy(f, out, overwrite = TRUE); file.copy(f, file.path(FANTASY, sprintf("ETR_Week%d_Projections.csv", WEEK)), overwrite = TRUE)
-    sprintf("fresh ETR %s (%d rows)", basename(out), nrow(p))
-  }, error = function(e) paste("ETR pull failed, kept the last file:", conditionMessage(e)))
-  etr_note <- paste0(", ", r); label <- "rosters + ETR"
-}
 
 # ---- one sim for both pages (19 Nov 2026, Andrew: "they should always match. its just 1 single sim project") ----
 # make_preview.R runs the 50k sim once and writes the Sim Center files AND the live page data from that run (it pushes
 # f1c-live itself); then the Sim Center site is re-rendered and pushed. Either publish failing is logged, never silent.
 if (!is.null(PROJF)) etr_note <- paste0(etr_note, ", projections ", basename(PROJF))
-out <- suppressWarnings(system2(RSCRIPT, c("make_preview.R", WEEK, if (!is.null(PROJF)) shQuote(PROJF), if (NOPUSH) "--no-push"),
-                                stdout = TRUE, stderr = TRUE))
+# 45-minute cap, one retry (22 Nov 2026: a run hung for two days waiting on a network read, holding the job's log
+# open, so every later noon/ETR/GTS run silently failed to start)
+# screenshots: the roster / ETR refreshes are data only; a GTS sheet that just landed gets its one picture
+Sys.setenv(F1C_SHOTS = if (MODE == "gts") "force" else "off")
+preview <- function() suppressWarnings(system2(RSCRIPT, c("make_preview.R", WEEK, if (!is.null(PROJF)) shQuote(PROJF), if (NOPUSH) "--no-push"),
+                                               stdout = TRUE, stderr = TRUE, timeout = 45 * 60))
+out <- preview()
+if (identical(as.integer(attr(out, "status")), 124L)) { logl(sprintf("week %d: make_preview.R timed out after 45 min; retrying once", WEEK)); out <- preview() }
 if (!is.null(attr(out, "status")) && attr(out, "status") != 0) {
   logl(sprintf("week %d: make_preview.R FAILED (neither page updated): %s", WEEK, paste(tail(out, 2), collapse = " / "))); done(1)
 }

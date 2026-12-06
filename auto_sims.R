@@ -1,6 +1,5 @@
-# Automated weekly sims on fresh ETR:  Rscript auto_sims.R [--week N] [--gts] [--fallback] [--no-push]
-# --fallback: if ETR fails or isn't on this week yet, use Rotowire's PPR projections from Sleeper instead
-#   (ceilings from ETR's prior-week ceiling/proj ratio), labelled "Rotowire projections" on the page
+# Automated weekly sims on fresh ETR:  Rscript auto_sims.R [--week N] [--gts] [--fallback] [--no-push] [--proj-only]
+# --fallback: IGNORED since 3 Dec 2026 (Andrew: no Rotowire). The Rotowire branch below never runs; ETR or nothing.
 # --gts also runs make_gts.R (50k) on this week's TNF sheet (GTS/NFL/slates/<Thu date>_TNF_*.xlsx, newest) first
 # 1. Pulls ETR with the saved login (F1C_ETR_Pull.R, no Chrome / download) and checks it is on this week
 # 2. make_preview.R <wk> on that file (50k sims), snapshots week-NN-sim-preview.csv before Thursday kickoff
@@ -22,7 +21,7 @@ cat(sprintf("Week %d auto sims, %s ET\n", WEEK, format(now_et, "%a %b %d %I:%M %
 
 # ---- 1. ETR pull (saved login) into a temp dir, so a stale page never overwrites this week's file ----
 source(file.path(FANTASY, "F1C_ETR_Pull.R"))
-FALLBACK <- "--fallback" %in% args
+FALLBACK <- FALSE   # 3 Dec 2026 (Andrew): no Rotowire, ever; --fallback is ignored. No ETR for the week = nothing built.
 SRC <- "ETR"
 TMAP <- c(SFO="SF", LAR="LA", NEP="NE", GBP="GB", TBB="TB", LVR="LV", KCC="KC", NOS="NO", JAC="JAX", WSH="WAS")
 nt <- function(t) { t <- toupper(t); ifelse(t %in% names(TMAP), TMAP[t], t) }
@@ -85,6 +84,9 @@ if (r$code == 0) {
   SRC <- "Rotowire"; Sys.setenv(F1C_PROJ_SRC = "Rotowire")
   cat(sprintf("Rotowire week %d: %d players, %d teams -> %s\n", WEEK, nrow(out), length(unique(out$Team)), etr))
 }
+# --proj-only: just fetch this week's projections (ETR, else Rotowire with --fallback) -- live_refresh.R calls this when a
+# week has none yet, so the live page and Sim Center get built even when ETR can't be pulled (25 Nov 2026)
+if ("--proj-only" %in% args) quit_with(0, sprintf("projections saved: %s (%s)", basename(etr), SRC))
 
 # ---- 1b. GTS sim for TNF (Thursday pre-kickoff run) ----
 if ("--gts" %in% args) {

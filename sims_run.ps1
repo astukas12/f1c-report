@@ -4,7 +4,7 @@
 # 1. Waits for any live_refresh.R run holding logs\live_refresh_preview.lock (live PID, < 90 min old): up to 30 min, then skips.
 # 2. Holds that same lock itself, so a live refresh can't start a second sim while this one runs.
 # 3. -TryEtr: tries the Claude-free ETR pull (etr_auto_pull.py) first; a saved file for this week is used by auto_sims.R.
-# 4. Rscript auto_sims.R --fallback (ETR saved login, else Rotowire), 60-min cap (killed + logged on timeout).
+# 4. Rscript auto_sims.R (ETR only; no Rotowire since 3 Dec 2026), 60-min cap (killed + logged on timeout).
 #    auto_sims.R -> make_preview.R pushes f1c-live, then auto_sims.R renders and pushes the Sim Center: one sim, both pages.
 # Full log: logs\sims_run_<yyyyMMdd_HHmm>.log; one summary line per run: logs\sims_run.log
 param([switch]$TryEtr, [Parameter(ValueFromRemainingArguments = $true)][string[]]$RArgs)
@@ -57,7 +57,7 @@ try {
     Log "ETR auto pull exit $($e.ExitCode)"
   }
   # ---- 4. sims, 60-minute cap ----
-  $a = @("auto_sims.R", "--fallback") + $RArgs
+  $a = @("auto_sims.R") + $RArgs   # no Rotowire fallback (3 Dec 2026)
   Log "Rscript $($a -join ' ')"
   $out = "logs\sims_run_${stamp}_r.out"; $err = "logs\sims_run_${stamp}_r.err"
   $p = Start-Process -FilePath $R -ArgumentList $a -WorkingDirectory $F1C -NoNewWindow -PassThru `

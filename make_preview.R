@@ -9,7 +9,7 @@
 # ONE sim for both pages (19 Nov 2026): this run also writes the live page's data (R/live.R) from the same draws,
 # projection file, GTS sims and rosters. --no-live skips that (local only). Publishing (git push of both repos) is
 # publish_sims.R's job; auto_sims.R and live_refresh.R call it. Default projections: newest data/etr ETR file for the
-# week, else newest data/rw Rotowire file, else the newest ETR download in ~/Downloads.
+# week, else the newest ETR download in ~/Downloads. No Rotowire (3 Dec 2026).
 
 args <- commandArgs(trailingOnly = TRUE)
 # --final PHI,JAX locks those NFL teams to their current MFL scores when MFL's game clock lags
@@ -29,8 +29,7 @@ SHARE_H <- 760   # share image height in CSS px (PNG is 2x)
 
 WEEK <- if (length(args)) as.integer(args[1]) else stop("Pass the week number, e.g. Rscript make_preview.R 3")
 newest <- function(dir, pat) { f <- list.files(dir, pat, full.names = TRUE); if (length(f)) f[which.max(file.mtime(f))] }
-pf <- if (length(args) > 1) args[2] else newest("data/etr", sprintf("^ETR_Week%d_.*\\.csv$", WEEK)) %||%
-  newest("data/rw", sprintf("^RW_Week%d_.*\\.csv$", WEEK))
+pf <- if (length(args) > 1) args[2] else newest("data/etr", sprintf("^ETR_Week%d_.*\\.csv$", WEEK))   # ETR only (3 Dec 2026, Andrew: no Rotowire)
 PROJ <- if (is.null(pf)) read_etr() else read_etr(pf)
 RUN  <- paste0(basename(attr(PROJ, "file")), " · run ", format(as.POSIXlt(Sys.time(), tz = "America/New_York"), "%a %b %d %I:%M %p ET"))
 
@@ -51,7 +50,8 @@ note <- paste0(format(attr(PROJ, "updated"), "%a %b %e, %l:%M %p"), " · ",
 
 dir.create("cards", showWarnings = FALSE)
 out <- sprintf("cards/week-%02d-preview.png", WEEK)
-shoot(odds_card(sim, WEEK, note), out)
+source("R/shots.R"); SHOTS <- shots_ok()   # screenshots only in a game window (max one run per 30 min) or when a GTS sheet just landed; the data above is always rebuilt
+if (SHOTS) shoot(odds_card(sim, WEEK, note), out) else message("Screenshots skipped (mode ", shots_mode(), "): ", out, " not refreshed")
 
 print(as.data.frame(sim %>% select(Pos, Name, proj, mean, win, top3, top6, expF1)), row.names = FALSE)
 message("\nCard written: ", out)
@@ -83,7 +83,9 @@ if (!NOLIVE) {
 # Shareable sims image (table + GTS ad), also published with the site at img/week-NN-sims.png
 source("R/brand.R")
 share <- sprintf("cards/week-%02d-sims-share.png", WEEK)
-shoot(sims_share_card(sim, WEEK, file.mtime(sprintf("cards/week-%02d-sim.csv", WEEK)), h = SHARE_H), share, h = SHARE_H)
-dir.create("img", showWarnings = FALSE); dir.create("docs/img", showWarnings = FALSE)
-for (d in c("img", "docs/img")) file.copy(share, sprintf("%s/week-%02d-sims.png", d, WEEK), overwrite = TRUE)
-message("Share image: ", share, " (+ img/, docs/img/)")
+if (SHOTS) {
+  shoot(sims_share_card(sim, WEEK, file.mtime(sprintf("cards/week-%02d-sim.csv", WEEK)), h = SHARE_H), share, h = SHARE_H)
+  dir.create("img", showWarnings = FALSE); dir.create("docs/img", showWarnings = FALSE)
+  for (d in c("img", "docs/img")) file.copy(share, sprintf("%s/week-%02d-sims.png", d, WEEK), overwrite = TRUE)
+  message("Share image: ", share, " (+ img/, docs/img/)")
+} else message("Share image not refreshed (screenshots skipped)")

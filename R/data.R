@@ -2,7 +2,7 @@
 
 suppressPackageStartupMessages({
   library(dplyr); library(tidyr); library(purrr); library(stringr)
-  library(ffscrapr); library(googlesheets4)
+  library(googlesheets4)
 })
 
 SEASON    <- 2026
@@ -11,6 +11,12 @@ LEAGUE_SS <- "1-hbPnZU2dLalXbCRjsDe79vX1eJr6gzon4qnrWYuLro"
 MY_TEAM   <- "0001"
 
 gs4_deauth()
+
+# 25 Nov 2026: a Windows Application Control policy blocks checkmate.dll, which ffscrapr loads, so ffscrapr can't be
+# used at all. R/mfl_api.R has ffscrapr's own MFL functions (mfl_connect, mfl_getendpoint, ff_rosters, ff_franchises,
+# ff_transactions, mfl_players, dp_playerids) on a plain httr call to the same MFL export API, same outputs.
+source("R/mfl_api.R")
+
 source("R/cache.R")   # finished weeks and past seasons are read from data/cache
 
 # Owner names drift between sheets; everything is keyed to the Team tab's Name

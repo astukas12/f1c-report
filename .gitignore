@@ -11,3 +11,4 @@ _freeze/
 **/*.quarto_ipynb
 data/etr/
 data/gts/
+data/rw/

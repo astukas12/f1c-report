@@ -13,8 +13,9 @@
 # but season-total F1 points/earnings for 2024 should be treated as approximate.
 
 suppressPackageStartupMessages({
-  library(ffscrapr); library(googlesheets4); library(dplyr); library(tidyr); library(purrr); library(stringr)
+  library(googlesheets4); library(dplyr); library(tidyr); library(purrr); library(stringr)
 })
+if (!exists("mfl_getendpoint")) source("R/mfl_api.R")   # not ffscrapr: checkmate.dll is blocked (25 Nov 2026)
 gs4_deauth()
 
 LEAGUE_ID <- 43580
