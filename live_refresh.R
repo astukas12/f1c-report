@@ -164,11 +164,32 @@ if (MODE == "gts") {
     logl(sprintf("week %d: DRY RUN would sim %s (--add keeps the other games already simmed: %s), then make_preview.R %d (both pages)",
                  WEEK, paste(ids, collapse = ", "), paste(have, collapse = " "), WEEK)); done()
   }
-  r <- system2(RSCRIPT, c("make_gts.R", WEEK, ids, "--sims", "50000", if (file.exists(gf)) "--add"))
-  if (r != 0) { logl(sprintf("week %d: make_gts.R FAILED on %s", WEEK, paste(ids, collapse = ", "))); done(1) }
-  st <- if (file.exists(STATE)) tryCatch(read_json(STATE), error = function(e) list()) else list()
-  for (f in sh) st[[basename(f)]] <- as.numeric(file.mtime(f))
-  write_json(st, STATE, auto_unbox = TRUE, digits = NA)
+  # Only games that have not kicked off (7 Dec 2026). A sheet re-saved after its games started used to re-sim them all:
+  # Sun 6 Dec the 7:55 PM run re-simmed 11 finished games and SNF's sims landed after kickoff. ESPN unavailable, or no
+  # sims on file yet for the week = no filter, as before.
+  only <- NULL
+  if (file.exists(gf)) {
+    sb <- tryCatch(fromJSON(sprintf("https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=%d&dates=2026", WEEK),
+                            simplifyVector = FALSE)$events, error = function(e) NULL)
+    if (length(sb)) {
+      fx <- function(t) { m <- c(WSH = "WAS", LA = "LAR", JAC = "JAX"); ifelse(t %in% names(m), m[t], t) }
+      pre <- Filter(function(e) identical(e$status$type$state, "pre"), sb)
+      only <- unlist(lapply(pre, function(e) { tm <- fx(trimws(strsplit(e$shortName, "@|\\bVS\\b", perl = TRUE)[[1]])); paste0(tm[1], "@", tm[2]) }))
+      if (!length(only)) only <- "none"
+    }
+  }
+  mark_seen <- function() {
+    st <- if (file.exists(STATE)) tryCatch(read_json(STATE), error = function(e) list()) else list()
+    for (f in sh) st[[basename(f)]] <- as.numeric(file.mtime(f))
+    write_json(st, STATE, auto_unbox = TRUE, digits = NA)
+  }
+  go <- suppressWarnings(system2(RSCRIPT, c("make_gts.R", WEEK, ids, "--sims", "50000", if (file.exists(gf)) "--add",
+                                            if (!is.null(only)) c("--games", paste(only, collapse = ","))), stdout = TRUE, stderr = TRUE))
+  cat(go, sep = "\n")
+  if (!is.null(attr(go, "status")) && attr(go, "status") != 0) { logl(sprintf("week %d: make_gts.R FAILED on %s", WEEK, paste(ids, collapse = ", "))); done(1) }
+  mark_seen()
+  simmed <- sub("^GTS ([^:]+):.*$", "\\1", grep("^GTS [A-Z]+@[A-Z]+: ", go, value = TRUE))
+  if (!length(simmed)) { logl(sprintf("week %d: %s has no game left to kick off, nothing simmed, pages left as they are", WEEK, paste(ids, collapse = ", "))); done() }
   label <- paste("GTS", paste(unique(sub("^\\d{4}-\\d{2}-\\d{2}_", "", ids)), collapse = " + "))
 }
 
