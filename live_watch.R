@@ -7,8 +7,8 @@
 #     schedule, so Thursday, Saturday, international and holiday games are covered without a fixed timetable), a new or
 #     re-saved sheet in GTS/NFL/slates starts  live_refresh.R --gts  (sims only games that have not kicked off).
 #  2. Rosters: about every 2 hours from 9 AM to 11 PM, MFL rosters are compared with the last check. A change starts
-#     live_refresh.R --roster --force, except while games are being played when every changed player's NFL team has
-#     already kicked off this week (nothing left to change on the page; the next noon refresh picks it up anyway).
+#     live_refresh.R --roster --force, except while games are being played when every changed player's NFL game is
+#     already over this week (nothing left to change on the page; the next noon refresh picks it up anyway).
 #
 #  Rscript live_watch.R [--dry-run] [--now "2026-12-13 12:40"]   (--now: pretend it is that local time, with --dry-run)
 # One line in logs/live_watch.log only when it acts or something is wrong.
@@ -97,7 +97,9 @@ if (hr >= 9 && hr <= 23 && now - as.numeric(st$roster_at %||% 0) >= 110 * 60) {
                         ifelse(t %in% names(m), m[t], t) }
     fx(vapply(p, function(x) x$team %||% "", ""))
   }, error = function(e) character())
-  started <- unlist(lapply(st$games, function(g) if (as.numeric(g$kick) <= now) unlist(g$teams)))
+  # "already played" = game over (kickoff more than 4 hours ago). A player whose game is still going counts as open,
+  # so a trade during his game always rebuilds (Andrew, 7 Dec 2026).
+  started <- unlist(lapply(st$games, function(g) if (as.numeric(g$kick) + 4 * 3600 <= now) unlist(g$teams)))
   playing <- any(now >= kicks & now <= kicks + 4 * 3600)          # a game is on right now
   open    <- !length(tm) || any(!tm %in% started)                 # a changed player whose game has not kicked off (or unknown)
   st[["roster"]] <- as.list(ros)
