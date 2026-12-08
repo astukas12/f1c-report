@@ -1,0 +1,10 @@
+---
+title: "Week 13"
+date: 2026-12-08
+---
+
+```{r}
+PAGE <- "index"; REPORT_FILE <- "data/cache/report-w13.rds"; NAV_PREFIX <- "../"
+```
+
+{{< include ../_page.qmd >}}
