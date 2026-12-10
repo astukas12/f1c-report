@@ -11,9 +11,16 @@ Do exactly these steps, then stop. Write nothing except the one file in step 4.
    file in step 4 with the single line `#FAIL chrome not available` and stop.
 2. `navigate` that tab to `https://establishtherun.com/robots.txt` and wait until the tab's url is that address
    (poll `tabs_context_mcp`; up to 60 s).
-3. Run this with `javascript_tool` on that tab:
+3. ETR's page can take well over 45 s to load, so start the load in the background first. Run with `javascript_tool`:
    ```js
-   const h = await fetch('/fantasy-point-projections/', {credentials: 'same-origin'}).then(r => r.text());
+   window.__etr = null; fetch('/fantasy-point-projections/', {credentials: 'same-origin'}).then(r => r.text())
+     .then(t => { window.__etr = t; }, e => { window.__etr = '#ERR ' + e; }); 'started'
+   ```
+   Then run `window.__etr ? window.__etr.length : 0` with `javascript_tool` every 10 s until it is not 0, for up to
+   120 s. If it is still 0 after 120 s, write the file in step 4 with the single line `#FAIL ETR page did not load in 120 s`,
+   close the tab and stop. Once it has loaded, run this with `javascript_tool` on that tab:
+   ```js
+   const h = window.__etr;
    const m = h.match(/window\.PROJECTION_DATASET_\d+\s*=\s*JSON\.parse\(("(?:[^"\\]|\\.)*")\)/);
    const S = m ? JSON.parse(JSON.parse(m[1])).rows.filter(r => ['QB','RB','WR','TE'].includes(r.position)) : [];
    const sum = k => +S.reduce((a, r) => a + r[k], 0).toFixed(1);
