@@ -47,8 +47,11 @@ for (s in SHEETS) {
     t0 <- Sys.time()
     sub <- list(game = gi, team = as.data.table(inp$team)[team %in% tms],
                 players = as.data.table(inp$players)[team %in% tms], projections = inp$projections)
-    res <- run_nfl_simulation(sub, n_sims = N_SIMS, keep_components = TRUE, .slate_type = tolower(gi$slate_type %||% "classic"),
-                              seed = 13L + length(games))
+    # one game the engine refuses (e.g. no comparable games in the pool) stays on ETR; the rest still load (13 Dec 2026)
+    res <- tryCatch(run_nfl_simulation(sub, n_sims = N_SIMS, keep_components = TRUE, .slate_type = tolower(gi$slate_type %||% "classic"),
+                                       seed = 13L + length(games)),
+                    error = function(e) { message(sprintf("GTS %s SKIPPED (stays on ETR): %s", key, conditionMessage(e))); NULL })
+    if (is.null(res)) next
     A <- as.data.table(res$sim_components)
     if ("is_dst" %in% names(A)) A <- A[!(is_dst %in% TRUE)]
     out[[key]] <- A[, .(game = key, SimID = as.integer(SimID), player, team, pts = round(f1c_points(.SD), 2))]

@@ -38,7 +38,9 @@ busy <- function() {   # a live_refresh run (sim) is going: leave it alone, look
 run <- function(mode, ...) {
   if (DRY) { logl("DRY RUN would start live_refresh.R ", paste(c(mode, ...), collapse = " ")); return(invisible()) }
   out <- sprintf("logs/live_refresh_stdout_watch_%s.log", sub("^--", "", mode))
-  system2(RSCRIPT, c("live_refresh.R", mode, ...), stdout = out, stderr = out, wait = FALSE)   # do not hold the watcher
+  # wait for it (13 Dec 2026): a run started with wait = FALSE was killed when the scheduled task ended, so nothing ran.
+  # The task allows 90 minutes and skips its own 5-minute starts while this one is going.
+  system2(RSCRIPT, c("live_refresh.R", mode, ...), stdout = out, stderr = out, wait = TRUE)
 }
 
 # ---- this week's schedule (ESPN), cached for 6 hours ----
