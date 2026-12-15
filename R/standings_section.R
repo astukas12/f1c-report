@@ -38,13 +38,18 @@ superl <- function(x, past, hi = "highest", lo = "lowest") {
 standings_table <- function(st, wk) {
   d <- st %>% left_join(wk %>% select(franchise_id, wkRank = rank, wkF1 = F1Pts), by = "franchise_id") %>%
     mutate(posc = paste0('<span class="pos">', Pos, '</span>', move_txt(Move)),
-           team = pmap_chr(list(Name, Franchise), function(n, f) team_cell(n, htmlEscape(f))),
+           # phones: wins / podiums / points finishes sit under the name, so the number columns have room (styles.scss, table.mt.st)
+           team = paste0(pmap_chr(list(Name, Franchise), function(n, f) team_cell(n, htmlEscape(f))),
+                         sprintf('<span class="ts st-ph">%d W · %d Pod · %d Pts</span>', as.integer(Wins), as.integer(Podiums), as.integer(PtsFin))),
            fin  = paste0('<span class="fin', ifelse(wkRank <= 3, " top", ""), '">', vapply(wkRank, finish_lbl, ""), '</span>'),
            w = Wins, pod = Podiums, pts = PtsFin,
            gain = ifelse(wkF1 > 0, paste0('<span class="gain">+', vapply(wkF1, fmtpt, ""), '</span>'), '<span class="nil">–</span>'),
            won  = ifelse(Earnings > 0, money_s(Earnings), '<span class="nil">–</span>'),
            f1   = paste0('<span class="big">', vapply(F1Pts, fmtpt, ""), '</span>'))
-  mtable(d, list("#" = "posc", Team = "team", Wk = "fin", W = "w", Pod = "pod", Pts = "pts", "+F1" = "gain", "$" = "won", F1 = "f1"),
+  hd <- function(short, long) sprintf('<span class="st-sh">%s</span><span class="st-lg">%s</span>', short, long)
+  cols <- setNames(list("posc", "team", "fin", "w", "pod", "pts", "gain", "won", "f1"),
+                   c("#", "Team", hd("Wk", "This week"), hd("W", "Wins"), hd("Pod", "Podiums"), hd("Pts", "Pts finishes"), hd("+F1", "F1 this week"), hd("$", "Won"), hd("F1", "F1 points")))
+  mtable(d, cols,
          left = 2, cls = "st", widths = c("2.55rem", NA, "1.85rem", "1.2rem", "1.65rem", "1.6rem", "1.9rem", "2.3rem", "2.1rem"))
 }
 

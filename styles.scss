@@ -257,7 +257,7 @@ table.mt.cap, table.mt.fa, table.mt.at { font-size: .74rem; }
 table.mt.cap th, table.mt.cap td, table.mt.fa th, table.mt.fa td, table.mt.at th, table.mt.at td { padding-left: .1rem; padding-right: .1rem; }
 .bar { display: inline-block; width: 2.2rem; height: 6px; background: #1c1c1c; border-radius: 3px; margin-right: .35rem; vertical-align: middle; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
-.bar.wide { width: 100%; }
+.bar.wide { width: 100%; margin-right: 0; }
 .tow-total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid #333; padding-top: .55rem; margin-top: .2rem; font-size: .78rem; color: var(--muted); }
 .tow-total b { font-size: 1.3rem; color: var(--gold); }
 .tiles.four { grid-template-columns: repeat(4, 1fr); }
@@ -344,3 +344,78 @@ table.mt.ledger td.lg-n { color: var(--faint); font-size: .7rem; }
 .ch-rest { font-size: .78rem; color: var(--muted); }
 .share-sec { border-top: 2px solid #3a3210; margin-top: 2.4rem; padding-top: .4rem; scroll-margin-top: 3rem; }
 .share-kick { color: var(--gold); font-size: .7rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+
+// ==== Device layouts (15 Dec 2026) ====================================================
+// Standings table. Phone: # / Team / Wk / +F1 / $ / F1, with W, Pod and Pts under the name. Wider: every column.
+table.mt.st .st-ph, table.mt.st .st-lg { display: none; }
+table.mt.st col:last-child { width: 3rem !important; }
+@media (max-width: 599px) {
+  table.mt.st { font-size: .84rem; }
+  table.mt.st th, table.mt.st td { padding-left: .2rem; padding-right: .2rem; }
+  table.mt.st td { padding-top: .65rem; padding-bottom: .65rem; }
+  table.mt.st th:first-child, table.mt.st td:first-child { padding-left: 0; }
+  table.mt.st th:last-child, table.mt.st td:last-child { padding-right: 0; }
+  table.mt.st :is(col, th, td):nth-child(4), table.mt.st :is(col, th, td):nth-child(5), table.mt.st :is(col, th, td):nth-child(6) { display: none; }
+  table.mt.st td .ts { display: none; }
+  table.mt.st td .ts.st-ph { display: block; font-size: .68rem; color: #7a7a7a; margin-top: .15rem; }
+  table.mt.st col:nth-child(1) { width: 2.3rem !important; }
+  table.mt.st col:nth-child(3) { width: 2.5rem !important; }
+  table.mt.st col:nth-child(7) { width: 2.5rem !important; }
+  table.mt.st col:nth-child(8) { width: 2.9rem !important; }
+  table.mt.st col:nth-child(9) { width: 2.9rem !important; }
+}
+
+@media (max-width: 374px) {
+  table.mt.st td .ts.st-ph { font-size: .62rem; letter-spacing: -.01em; }
+  table.mt.st col:nth-child(1) { width: 2.1rem !important; }
+  table.mt.st col:nth-child(3), table.mt.st col:nth-child(7) { width: 2.2rem !important; }
+  table.mt.st col:nth-child(8), table.mt.st col:nth-child(9) { width: 2.6rem !important; }
+  table.mt.st th, table.mt.st td { padding-left: .1rem; padding-right: .1rem; }
+}
+
+// Tablet and desktop: pages use the whole window. Sections sit two across (three on big screens) so charts stay a
+// readable size; the wide tables below take the full row. Flex, not grid, so the sticky page nav keeps working.
+@media (min-width: 800px) {
+  body:has(.mast) main.content { --pad: clamp(24px, 3vw, 56px); max-width: none; padding: 0 var(--pad); }
+  .toc-bar { margin: 0 calc(-1 * var(--pad, 16px)); padding: .6rem var(--pad, 16px); gap: .5rem; }
+  .toc-bar a { font-size: .82rem; padding: .3rem .85rem; }
+  :is(.cell-output-display, .share-sec):has(> section.rs) { --n: 2; --gap: 3rem; display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--gap); }
+  :is(.cell-output-display, .share-sec):has(> section.rs) > * { flex: 0 0 100%; min-width: 0; }
+  :is(.cell-output-display, .share-sec):has(> section.rs) > .toc-bar { flex-basis: calc(100% + 2 * var(--pad, 16px)); }
+  :is(.cell-output-display, .share-sec) > section.rs { flex: 0 0 calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); max-width: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); }
+  :is(.cell-output-display, .share-sec) > section.rs:is(#standings, #cap, #strength, #alltime, #moves, #champions, #tradedmap) { flex-basis: 100%; max-width: 100%; }
+  .mv-grid, .ch-grid { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .8rem; }
+  // Front Office: the cap map takes a full row in columns, so Best Pickups moves up beside Traded Cap
+  .flow { display: block; columns: 2; column-gap: 3rem; }
+  .flow-row { break-inside: avoid; }
+  #tradedmap { order: 1; } #ledger { order: 2; } #faab { order: 3; } .pg-foot { order: 9; }
+  .tp-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 3rem; align-items: start; }
+
+  section.rs:is(#standings, #cap, #strength, #alltime) table.mt { font-size: .95rem; }
+  section.rs:is(#standings, #cap, #strength, #alltime) table.mt th { font-size: .7rem; }
+  section.rs:is(#standings, #cap, #strength, #alltime) table.mt col { width: auto !important; }
+  section.rs:is(#cap, #strength, #alltime) table.mt col:first-child { width: 20% !important; }
+  section.rs:is(#standings, #cap, #strength, #alltime) table.mt td .ts { font-size: .78rem; }
+  section.rs:is(#standings, #cap, #strength, #alltime) table.mt tbody tr:hover td { background: var(--hi); }
+  table.mt.st col:nth-child(1) { width: 4rem !important; }
+  table.mt.st col:nth-child(2) { width: 26% !important; }
+  table.mt.st td { padding-top: .6rem; padding-bottom: .6rem; }
+  table.mt.st .fin { font-size: .88rem; }
+  table.mt.st .big { font-size: 1.15rem; }
+}
+@media (min-width: 800px) and (max-width: 1199px) { section.rs .tp-cols { grid-template-columns: 1fr; gap: 0; } }
+@media (min-width: 1200px) {
+  table.mt.ros { font-size: .82rem; }
+  table.mt.ros th { font-size: .62rem; }
+  table.mt.ros th:nth-child(2) { width: 3rem !important; }
+  table.mt.ros th:nth-child(3) { width: 5.4rem !important; }
+  table.mt.ros th:nth-child(n+4) { width: 3.7rem !important; }
+}
+@media (min-width: 1000px) {
+  table.mt.st .st-sh { display: none; }
+  table.mt.st .st-lg { display: inline; }
+}
+@media (min-width: 1600px) {
+  :is(.cell-output-display, .share-sec):has(> section.rs) { --n: 3; }
+  .flow { columns: 3; }
+}

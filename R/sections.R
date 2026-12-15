@@ -93,7 +93,7 @@ section_review <- function(D) {
     mutate(d = now - was, plc = paste0('<span class="fin top">', pl, '</span>'), nowc = paste0('<span class="big">', fmt1(now), '</span>'), wasc = fmt1(was),
            dc = sprintf('<span class="%s">%s</span>', ifelse(d >= 0, "pos-v", "neg-v"), sgn(d)))
   avgt <- mtable(avg, setNames(list("plc", "nowc", "wasc", "dc"), c(sprintf("Average, weeks 1–%d", W), "2026", "Past 3 yrs", "+/−")),
-                 left = 1, widths = c(NA, "3.6rem", "4.2rem", "3rem"))
+                 left = 1, widths = c(NA, "3.8rem", "5.2rem", "2.8rem"))
 
   # projected vs actual
   pva <- NULL
@@ -154,7 +154,7 @@ section_sims <- function(D) {
            chg = ifelse(is.na(PrevT) | abs(Title - PrevT) < 0.5, nil, updown(Title - PrevT, paste0(ifelse(Title > PrevT, "+", "−"), round(abs(Title - PrevT))))),
            t3 = pct_txt(Top3), t6 = pct_txt(Top6))
   tbl <- mtable(o, list(Team = "team", Title = "ttl", Wk = "chg", "Top 3" = "t3", "Top 6" = "t6"), left = 1, cls = "odds",
-                widths = c(NA, "5.4rem", "2.2rem", "2.7rem", "2.7rem"))
+                widths = c(NA, "5.4rem", "2.2rem", "3.1rem", "3.1rem"))
   d <- D$ohist %>% filter(week <= W) %>% mutate(T = round(Title, 1))
   hi <- o$Name[o$Title >= 1]
   pal <- setNames(rep("#3a3a3a", n_distinct(d$Name)), unique(d$Name)); pal[hi] <- rep(RACE_COLS, 2)[seq_along(hi)]
@@ -200,7 +200,7 @@ section_money <- function(D) {
                      tc = sub("\\.0$", "", fmt1(TotalCap)), sa = paste0("$", Salary), dh = num1(CapHit),
                      sp = paste0('<span class="big', ifelse(CapSpace < 0, " neg", ""), '">', money_s(CapSpace), '</span>'))
   cap <- mtable(d, list(Team = "team", "Wk F1" = "wf", "Ssn F1" = "sf", "Soc" = "so", "Trd" = "tr", "Total" = "tc", "Sal" = "sa", "Dead" = "dh", "Space" = "sp", "2028 $" = "s28"),
-                left = 1, cls = "cap c28", widths = c(NA, "2.3rem", "2.4rem", "1.9rem", "2rem", "2.3rem", "2.5rem", "2.1rem", "3.1rem", "2.7rem"),
+                left = 1, cls = "cap c28", widths = c(NA, "2.4rem", "2.8rem", "1.9rem", "2rem", "2.4rem", "2.5rem", "2.1rem", "3.1rem", "2.7rem"),
                 groups = list(c(" ", 1), c("2027 Cap", 5), c("Costs", 2), c(" ", 1), c("2028", 1)))
   soc_note <- if (all(cc$TotalF1 <= 100)) " No team is over 100 yet." else ""
   tg <- D$tags
@@ -240,7 +240,7 @@ section_office <- function(D) {
   tx <- D$tx %>% mutate(when = as.POSIXct(timestamp, tz = "America/New_York"),
                         wk = ifelse(when < wk1, 0L, as.integer(floor(as.numeric(difftime(when, wk1, units = "days")) / 7)) + 1L),
                         Name = nm[franchise_id])
-  tw <- tx %>% filter(wk == W, type_desc %in% c("added", "dropped", "traded_for"))
+  tw <- tx %>% filter(wk == W, type_desc %in% c("added", "dropped", "traded_for"), !is.na(player_name))   # no name = cap money side of a trade
   line <- function(x) {
     sym <- c(added = "+", dropped = "−", traded_for = "⇄")[x$type_desc]; cls <- c(added = "add", dropped = "drop", traded_for = "trade")[x$type_desc]
     right <- ifelse(x$type_desc == "traded_for", paste("from", nm[x$trade_partner] %||% ""),
@@ -268,14 +268,14 @@ section_office <- function(D) {
            pl = pmap_chr(list(player_name, Name, added), function(p, o, a) team_cell(short_name(p), paste0(o, " · added ", a))),
            bidc = ifelse(is.na(bid), "FA", paste0("$", ifelse(bid == round(bid), bid, formatC(bid, format = "f", digits = 1)))),
            up = paste0('<span class="big">', fmt1(Used), '</span>'))
-  bpt <- mtable(bp, list("#" = "n", Pos = "posc", Player = "pl", Bid = "bidc", Pts = "up"), left = 3, widths = c("1.7rem", "2rem", NA, "3rem", "3rem"))
+  bpt <- mtable(bp, list("#" = "n", Pos = "posc", Player = "pl", Bid = "bidc", Pts = "up"), left = 3, widths = c("1.7rem", "2rem", NA, "3rem", "3.6rem"))
   # FAAB and activity
   act <- tx %>% group_by(franchise_id) %>% summarise(trades = n_distinct(timestamp[type == "TRADE"]), adds = sum(type_desc == "added"), .groups = "drop")
   fa <- D$teams %>% select(franchise_id, Name) %>% left_join(D$faab, by = "franchise_id") %>% left_join(act, by = "franchise_id") %>%
     mutate(across(c(trades, adds), ~ coalesce(.x, 0L)), faab = coalesce(faab, 0)) %>% arrange(desc(faab)) %>%
     mutate(bar = sprintf('<span class="bar wide"><i style="width:%.0f%%"></i></span>', pmin(100, faab)),
            left = paste0('<span class="big">$', formatC(faab, format = "f", digits = 2), '</span>'))
-  fat <- mtable(fa, list(Team = "Name", " " = "bar", Left = "left", Trades = "trades", Adds = "adds"), left = 2, widths = c("5.2rem", NA, "4rem", "2.8rem", "2.4rem"))
+  fat <- mtable(fa, list(Team = "Name", " " = "bar", Left = "left", Trades = "trades", Adds = "adds"), left = 2, widths = c("5rem", NA, "4.2rem", "3.3rem", "2.6rem"))
   tagList(
     sec("moves", sprintf("Week %d Moves", W), kicker = sprintf("Week %d", W),
         if (length(cards)) div(class = "mv-grid", cards) else p(class = "dek", "No moves this week."),
@@ -311,7 +311,7 @@ section_teams <- function(D) {
     fh <- H$fin %>% filter(owner == n) %>% arrange(year); done <- fh %>% filter(year < SEASON)
     nw <- H$wins$wins[H$wins$owner == n]; nw <- if (length(nw)) nw else 0
     band <- function(k) if (k == 1) "win" else if (k <= 3) "pod" else if (k <= 6) "pts" else "out"
-    tags$section(class = "tp-page", id = slug(n),
+    tags$section(class = "tp-page", id = slug(n), div(class = "tp-l",
       div(class = "tp-kick", sprintf("Fantasy1 Championship · Week %d · Team Pages", W)),
       div(class = "tp-owner", n), div(class = "tp-fr", sprintf("%s · %s in the standings", s$Franchise, ordinal(s$Pos))),
       div(class = "tiles five", tile("F1", paste0('<span class="gold">', fmtpt(s$F1Pts), '</span>')), tile("Wins", s$Wins), tile("Podiums", s$Podiums),
@@ -336,8 +336,8 @@ section_teams <- function(D) {
       div(class = "note", sprintf("%d season%s · %d title%s · %d runner-up%s · %d career weekly win%s. *%d is current standing.",
                                   nrow(fh), if (nrow(fh) == 1) "" else "s", sum(done$fin == 1), if (sum(done$fin == 1) == 1) "" else "s",
                                   sum(done$fin == 2), if (sum(done$fin == 2) == 1) "" else "s", nw, if (nw == 1) "" else "s", SEASON)),
-      outlook_block(D, s$franchise_id),
-      roster_block(rs %>% filter(franchise_id == s$franchise_id)))
+      outlook_block(D, s$franchise_id)),
+      div(class = "tp-r", roster_block(rs %>% filter(franchise_id == s$franchise_id))))
   })
   tagList(position_strength(D), point_share_league(D), point_share_weeks(D), league_leaders(D), chips, pages)
 }
@@ -378,7 +378,7 @@ roster_block <- function(r) {
   r <- r %>% mutate(pos = factor(pos, SKILL)) %>% arrange(pos, desc(Lineup), desc(Total))
   td <- function(x, cls = "r") tags$td(class = cls, HTML(x))
   hd <- c(Player = "", "2026 $" = "r", Contract = "r", Starts = "r", "Lineup pts" = "r", "Total pts" = "r tot", PPG = "r")
-  wd <- c(NA, "2rem", "3.7rem", "2.3rem", "2.7rem", "2.5rem", "2.1rem")   # on the header cells, so hiding TOTAL frees its width
+  wd <- c(NA, "2rem", "3.7rem", "2.6rem", "2.7rem", "2.5rem", "2.1rem")   # on the header cells, so hiding TOTAL frees its width
   body <- lapply(SKILL, function(p) {
     g <- r %>% filter(pos == p); if (!nrow(g)) return(NULL)
     tagList(tags$tr(class = "rg", tags$td(colspan = length(hd) - 1, p), tags$td(class = "tot")),
