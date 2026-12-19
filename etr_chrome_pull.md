@@ -7,7 +7,11 @@ page, read its data, close the tab. Never click anything on ETR, never sign in o
 
 Do exactly these steps, then stop. Write nothing except the one file in step 4.
 
-1. Call `mcp__claude-in-chrome__tabs_context_mcp` with `createIfEmpty: true`. If it errors or gets no answer, write the
+1. Call `mcp__claude-in-chrome__list_connected_browsers`. If more than one browser is connected, call
+   `mcp__claude-in-chrome__select_browser` with deviceId `4e86b123-1ed0-47f5-8f6f-dc2a18efda83` ("Browser 1" on this computer,
+   the one signed in to ETR, 18 Dec 2026). If that browser is not in the list, do not pick another: write the file in step 4
+   with the single line `#FAIL the ETR browser is not connected` and stop.
+   Then call `mcp__claude-in-chrome__tabs_context_mcp` with `createIfEmpty: true`. If it errors or gets no answer, write the
    file in step 4 with the single line `#FAIL chrome not available` and stop.
 2. `navigate` that tab to `https://establishtherun.com/robots.txt` and wait until the tab's url is that address
    (poll `tabs_context_mcp`; up to 60 s).
