@@ -4,44 +4,44 @@ EDGE <- "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
 if (!exists("edge_run")) source("R/edge.R")
 
 card_css <- '
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700;800&display=swap");
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { width: 540px; height: 675px; background: #0a0a0a; color: #e8e8e8; overflow: hidden;
-  font-family: "Inter", "Segoe UI", sans-serif; }
+html, body { width: 540px; height: 675px; background: #0B0B0C; color: #F4F1E8; overflow: hidden;
+  font-family: "Saira", "Segoe UI", sans-serif; }
 .pos, .num, .total { font-feature-settings: "tnum" 1; }
 .pos { white-space: nowrap; }
-.prov { color: #E8C547; }
-.fin { display: inline-block; width: 30px; white-space: nowrap; text-align: left; font-size: 10px; font-weight: 500; color: #5c5c5c; margin-right: 4px; }
-.fin.top { color: #E8C547; }
+.prov { color: #E6B53C; }
+.fin { display: inline-block; width: 30px; white-space: nowrap; text-align: left; font-size: 10px; font-weight: 500; color: #77736A; margin-right: 4px; }
+.fin.top { color: #E6B53C; }
 .wkc { display: flex; justify-content: space-between; align-items: baseline; }
 .card { display: flex; flex-direction: column; height: 100%; padding: 26px 28px 18px; }
 .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
-.kicker { color: #E8C547; font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
-.title { font-size: 30px; font-weight: 800; color: #fff; letter-spacing: -.02em; margin-top: 4px; line-height: 1.05; }
+.kicker { color: #E6B53C; font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
+.title { font-size: 30px; font-weight: 800; color: #F4F1E8; letter-spacing: -.02em; margin-top: 4px; line-height: 1.05; }
 .logo { width: 46px; height: 46px; object-fit: contain; border-radius: 6px; }
 .cols, .row { display: grid; align-items: center; column-gap: 8px; }
-.cols { color: #5c5c5c; font-size: 9px; letter-spacing: .12em; text-transform: uppercase;
-  padding-bottom: 6px; border-bottom: 1px solid #262626; }
+.cols { color: #77736A; font-size: 9px; letter-spacing: .12em; text-transform: uppercase;
+  padding-bottom: 6px; border-bottom: 1px solid #2B2B31; }
 .rows { flex: 1; display: flex; flex-direction: column; }
-.row { flex: 1; border-bottom: 1px solid #1a1a1a; }
+.row { flex: 1; border-bottom: 1px solid #2B2B31; }
 .row:last-child { border-bottom: 0; }
-.row.me { background: #151515; box-shadow: -10px 0 0 #151515, 10px 0 0 #151515; }
-.pos { font-size: 15px; font-weight: 600; color: #8a8a8a; }
-.first .pos, .first .total { color: #E8C547; }
+.row.me { background: #16161A; box-shadow: -10px 0 0 #16161A, 10px 0 0 #16161A; }
+.pos { font-size: 15px; font-weight: 600; color: #A29E93; }
+.first .pos, .first .total { color: #E6B53C; }
 .mv { font-size: 9px; font-weight: 600; margin-left: 3px; vertical-align: 2px; }
 .mv.up { color: #4cc38a; } .mv.down { color: #e5484d; }
-.name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 600; color: #fff; }
-.name small { font-size: 11px; font-weight: 400; color: #666; margin-left: 6px; }
-.num { text-align: right; font-size: 13px; color: #bdbdbd; }
-.num.gain { color: #e8e8e8; font-weight: 600; }
+.name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 600; color: #F4F1E8; }
+.name small { font-size: 11px; font-weight: 400; color: #77736A; margin-left: 6px; }
+.num { text-align: right; font-size: 13px; color: #C4C0B5; }
+.num.gain { color: #F4F1E8; font-weight: 600; }
 .num.zero { color: #444; }
-.total { text-align: right; font-size: 20px; font-weight: 700; color: #fff; }
+.total { text-align: right; font-size: 20px; font-weight: 700; color: #F4F1E8; }
 .r { text-align: right; }
-.foot { display: flex; justify-content: space-between; color: #5c5c5c; font-size: 10px; padding-top: 10px;
-  border-top: 1px solid #262626; margin-top: 4px; }
-.foot b { color: #e8e8e8; font-weight: 600; }
-.slot { font-size: 10px; font-weight: 600; letter-spacing: .08em; color: #5c5c5c; }
-.sub { font-size: 11px; color: #777; margin-top: 1px; }
+.foot { display: flex; justify-content: space-between; color: #77736A; font-size: 10px; padding-top: 10px;
+  border-top: 1px solid #2B2B31; margin-top: 4px; }
+.foot b { color: #F4F1E8; font-weight: 600; }
+.slot { font-size: 10px; font-weight: 600; letter-spacing: .08em; color: #77736A; }
+.sub { font-size: 11px; color: #77736A; margin-top: 1px; }
 .total.neg { color: #e5484d; }
 '
 
@@ -54,7 +54,7 @@ card_page <- function(body) {
   body <- gsub("<span>Golden Ticket Sims</span>", sponsor, body, fixed = TRUE)
   body <- gsub("{{SPONSOR}}", sponsor, body, fixed = TRUE)
   paste0('<!doctype html><html><head><meta charset="utf-8"><style>', card_css,
-         '.spon { color: #8a8a8a; } .spon b { color: #E8C547; font-weight: 600; }',
+         '.spon { color: #A29E93; } .spon b { color: #E6B53C; font-weight: 600; }',
          '</style></head><body>', gsub("{{LOGO}}", logo, body, fixed = TRUE), '</body></html>')
 }
 
@@ -171,16 +171,16 @@ sims_share_card <- function(sim, week, updated, h = 760) {
   sports <- paste(GTS_SPORTS, collapse = " · ")
   html <- card_page(sprintf(
     '<style>html, body { height: %dpx; }
-       .row { flex: 1; } .name { font-size: 15px; line-height: 1.15; } .name .fr { display: block; font-size: 11px; font-weight: 400; color: #6a6a6a; overflow: hidden; text-overflow: ellipsis; }
-       .num { font-size: 13px; } .num.win { font-size: 15px; font-weight: 700; color: #fff; } .num.win.zero { color: #555; font-weight: 600; }
-       .ef { text-align: right; font-size: 16px; font-weight: 700; color: #E8C547; font-feature-settings: "tnum" 1; }
-       .dek { color: #8a8a8a; font-size: 11px; line-height: 1.45; margin: 10px 0 0; }
+       .row { flex: 1; } .name { font-size: 15px; line-height: 1.15; } .name .fr { display: block; font-size: 11px; font-weight: 400; color: #77736A; overflow: hidden; text-overflow: ellipsis; }
+       .num { font-size: 13px; } .num.win { font-size: 15px; font-weight: 700; color: #F4F1E8; } .num.win.zero { color: #555; font-weight: 600; }
+       .ef { text-align: right; font-size: 16px; font-weight: 700; color: #E6B53C; font-feature-settings: "tnum" 1; }
+       .dek { color: #A29E93; font-size: 11px; line-height: 1.45; margin: 10px 0 0; }
        .ad { display: flex; gap: 12px; align-items: center; border: 1px solid #3a3210; border-radius: 10px; padding: 11px 13px; margin: 14px 0 10px; }
        .ad img { width: 44px; height: 44px; border-radius: 6px; }
-       .ad-k { color: #E8C547; font-size: 9px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
-       .ad-t { color: #fff; font-size: 15px; font-weight: 700; margin: 2px 0 2px; }
-       .ad-b { color: #9a9a9a; font-size: 11px; }
-       .ad-p { display: inline-block; margin-top: 5px; font-size: 11px; font-weight: 700; color: #0a0a0a; background: #E8C547; border-radius: 4px; padding: 1px 6px; }
+       .ad-k { color: #E6B53C; font-size: 9px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
+       .ad-t { color: #F4F1E8; font-size: 15px; font-weight: 700; margin: 2px 0 2px; }
+       .ad-b { color: #A29E93; font-size: 11px; }
+       .ad-p { display: inline-block; margin-top: 5px; font-size: 11px; font-weight: 700; color: #0B0B0C; background: #E6B53C; border-radius: 4px; padding: 1px 6px; }
      </style>
      <div class="card">
        <div class="head"><div><div class="kicker">Fantasy1 Championship · Week %d Sims</div><div class="title">Projected Finish</div></div><img class="logo" src="{{LOGO}}"></div>

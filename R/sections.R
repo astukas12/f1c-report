@@ -78,21 +78,21 @@ section_review <- function(D) {
   past <- place(D$hp %>% mutate(week = paste(year, week)), "score") %>% summarise(across(-week, mean))
   past_w <- place(D$hp %>% filter(week <= W) %>% mutate(week = paste(year, week)), "score") %>% summarise(across(-week, mean))
   curl <- cur %>% pivot_longer(-week, names_to = "pl", values_to = "s")
-  cols <- c(`1st` = GOLD, `3rd` = "#C9A646", `6th` = "#F2F2F2")
+  cols <- c(`1st` = GOLD, `3rd` = "#C9A646", `6th` = "#F4F1E8")
   lab <- curl %>% filter(week == W) %>% arrange(desc(s))
   p1 <- ggplot(curl, aes(week, s, colour = pl)) +
     geom_hline(yintercept = past$`1st`, colour = GOLD, linetype = "22", linewidth = .5, alpha = .6) +
-    geom_hline(yintercept = past$`6th`, colour = "#F2F2F2", linetype = "22", linewidth = .5, alpha = .4) +
+    geom_hline(yintercept = past$`6th`, colour = "#F4F1E8", linetype = "22", linewidth = .5, alpha = .4) +
     geom_line(linewidth = 1.3) + geom_point(size = 2) +
-    geom_text(aes(label = fmt1(s)), vjust = -1, size = 2.5, family = "Inter", show.legend = FALSE) +
-    geom_text(data = lab, aes(label = pl), hjust = 0, nudge_x = .2, size = 3.1, family = "Inter", fontface = "bold") +
+    geom_text(aes(label = fmt1(s)), vjust = -1, size = 2.5, family = "Saira", show.legend = FALSE) +
+    geom_text(data = lab, aes(label = pl), hjust = 0, nudge_x = .2, size = 3.1, family = "Saira", fontface = "bold") +
     scale_colour_manual(values = cols) +
     scale_x_continuous(breaks = seq_len(W), labels = paste0("W", seq_len(W)), limits = c(.8, W + .7)) +
     labs(x = NULL, y = NULL) + theme_gts() + theme(panel.grid.major.x = element_blank())
   avg <- tibble(pl = c("1st", "3rd", "6th"), now = unlist(cur %>% summarise(across(-week, mean))), was = unlist(past_w)) %>%
     mutate(d = now - was, plc = paste0('<span class="fin top">', pl, '</span>'), nowc = paste0('<span class="big">', fmt1(now), '</span>'), wasc = fmt1(was),
            dc = sprintf('<span class="%s">%s</span>', ifelse(d >= 0, "pos-v", "neg-v"), sgn(d)))
-  avgt <- mtable(avg, setNames(list("plc", "nowc", "wasc", "dc"), c(sprintf("Average, weeks 1–%d", W), "2026", "Past 3 yrs", "+/−")),
+  avgt <- mtable(avg, setNames(list("plc", "nowc", "wasc", "dc"), c(sprintf("Weeks 1–%d", W), "2026", "Past 3 yrs", "+/−")),
                  left = 1, widths = c(NA, "3.8rem", "5.2rem", "2.8rem"))
 
   # projected vs actual
@@ -104,11 +104,11 @@ section_review <- function(D) {
     b <- pv %>% slice_max(diff, n = 1, with_ties = FALSE)
     outcome <- if (b$rank == 1) sprintf("won the week by %s", fmt1(b$points - sort(wk$points, TRUE)[2])) else sprintf("finished %s with %s", finish_lbl(b$rank), fmt1(b$points))
     p2 <- ggplot(pv, aes(diff, lbl, fill = diff > 0)) + geom_col(width = .62) +
-      geom_text(aes(x = diff + ifelse(diff > 0, 1.2, -1.2), label = sgn(diff), hjust = ifelse(diff > 0, 0, 1)), colour = "#F2F2F2", size = 2.9, family = "Inter", fontface = "bold") +
+      geom_text(aes(x = diff + ifelse(diff > 0, 1.2, -1.2), label = sgn(diff), hjust = ifelse(diff > 0, 0, 1)), colour = "#F4F1E8", size = 2.9, family = "Saira", fontface = "bold") +
       geom_vline(xintercept = 0, colour = "#555") +
       scale_fill_manual(values = c(`TRUE` = POS_C, `FALSE` = NEG_C)) +
       scale_x_continuous(expand = expansion(mult = .25)) + labs(x = NULL, y = NULL) + theme_gts() +
-      theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#d6d6d6", size = 8.5))
+      theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#D9D5CA", size = 8.5))
     pva <- sec("pva", "Projected vs. Actual", tag = "Sims by <b>Golden Ticket Sims</b>",
                svg_chart(p2, h = 4.6),
                div(class = "fact-line", HTML(sprintf("<b>%s was projected %s with a %s chance to win, and %s.</b>", b$Name, ordinal(b$ppos),
@@ -132,7 +132,7 @@ section_review <- function(D) {
     sec("results", sprintf("Week %d Results", W), tbl,
         div(class = "note", "Dashed line: points cut (top 6 score F1 points)."), div(class = "fact-line", HTML(win_line))),
     sec("byfinish", "Scores by Finish",
-        div(class = "key", HTML(sprintf('<span><i class="sw" style="background:%s"></i>1st</span><span><i class="sw" style="background:#C9A646"></i>3rd</span><span><i class="sw" style="background:#F2F2F2"></i>6th</span><span><i class="dash"></i>Past avg 1st / 6th</span>', GOLD))),
+        div(class = "key", HTML(sprintf('<span><i class="sw" style="background:%s"></i>1st</span><span><i class="sw" style="background:#C9A646"></i>3rd</span><span><i class="sw" style="background:#F4F1E8"></i>6th</span><span><i class="dash"></i>Past avg 1st / 6th</span>', GOLD))),
         svg_chart(p1, h = 3.6), avgt,
         div(class = "note", "Past 3 years: 2022, 2023 and 2025. 2024 left out (10-team league).")),
     pva,
@@ -165,7 +165,7 @@ section_sims <- function(D) {
     geom_line(data = d %>% filter(!Name %in% hi), aes(week, T, group = Name), colour = "#3a3a3a", linewidth = .7) +
     geom_line(data = d %>% filter(Name %in% hi), aes(week, T, colour = Name, group = Name), linewidth = 1.4) +
     geom_point(data = d %>% filter(Name %in% hi), aes(week, T, colour = Name), size = 1.9) +
-    geom_text(data = lab, aes(W + .2, ly, label = paste0(round(T), "% ", Name), colour = Name), hjust = 0, size = 3.1, family = "Inter", fontface = "bold") +
+    geom_text(data = lab, aes(W + .2, ly, label = paste0(round(T), "% ", Name), colour = Name), hjust = 0, size = 3.1, family = "Saira", fontface = "bold") +
     scale_colour_manual(values = pal) +
     scale_x_continuous(breaks = seq_len(W), labels = paste0("W", seq_len(W)), limits = c(1, W + 1.4)) +
     scale_y_continuous(labels = function(x) paste0(x, "%"), limits = c(0, max(d$T) + 3)) +
@@ -443,14 +443,14 @@ pairwise_chart <- function(D) {
     mutate(Name = factor(Name, levels = rev(D$st$Name)))
   p <- ggplot(pw, aes(y = Name)) +
     geom_segment(aes(x = Pos, xend = prank, yend = Name), colour = "#4a4a4a", linewidth = 1.1) +
-    geom_point(aes(x = prank), colour = "#F2F2F2", size = 3) +
+    geom_point(aes(x = prank), colour = "#F4F1E8", size = 3) +
     geom_point(aes(x = Pos), colour = GOLD, size = 3.4) +
-    geom_text(aes(x = 14.6, label = wl(W, L)), colour = "#d6d6d6", size = 3.1, family = "Inter", hjust = 1) +
+    geom_text(aes(x = 14.6, label = wl(W, L)), colour = "#D9D5CA", size = 3.1, family = "Saira", hjust = 1) +
     scale_x_continuous(breaks = c(1, 3, 6, 9, 12), labels = c("1st", "3rd", "6th", "9th", "12th"), limits = c(.6, 14.7), expand = c(0, 0), position = "top") +
     labs(x = NULL, y = NULL) + theme_gts() +
-    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#e8e8e8", size = 10, face = "bold"),
+    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#F4F1E8", size = 10, face = "bold"),
           axis.text.x = element_text(size = 8.5))
-  tagList(div(class = "key", HTML(sprintf('<span><i class="sw" style="background:%s;border-radius:50%%"></i>F1 rank</span><span><i class="sw" style="background:#F2F2F2;border-radius:50%%"></i>Pairwise rank</span><span>Right: Pairwise W-L</span>', GOLD))),
+  tagList(div(class = "key", HTML(sprintf('<span><i class="sw" style="background:%s;border-radius:50%%"></i>F1 rank</span><span><i class="sw" style="background:#F4F1E8;border-radius:50%%"></i>Pairwise rank</span><span>Right: Pairwise W-L</span>', GOLD))),
           svg_chart(p, w = 4.4, h = .8 + .27 * nrow(pw)))
 }
 
@@ -460,14 +460,14 @@ h2h_chart <- function(D) {
   tot <- pw$rec %>% transmute(Name = factor(Name, levels = rev(ord)), lbl = sprintf("%s
 %d%%", wl(W, L), round(100 * pct)))
   p <- ggplot(m, aes(Name_o, Name)) +
-    geom_tile(aes(fill = share), colour = "#0a0a0a", linewidth = .8) +
-    geom_text(aes(label = lbl), colour = "#f2f2f2", size = 2.45, family = "Inter", fontface = "bold") +
-    geom_text(data = tot, aes(x = 13.3, y = Name, label = lbl), colour = "#ffffff", size = 2.3, lineheight = .85, family = "Inter", fontface = "bold", inherit.aes = FALSE) +
-    scale_fill_gradient2(low = "#8E3B36", mid = "#262626", high = "#2F7A4D", midpoint = .5, limits = c(0, 1)) +
+    geom_tile(aes(fill = share), colour = "#0B0B0C", linewidth = .8) +
+    geom_text(aes(label = lbl), colour = "#F4F1E8", size = 2.45, family = "Saira", fontface = "bold") +
+    geom_text(data = tot, aes(x = 13.3, y = Name, label = lbl), colour = "#F4F1E8", size = 2.3, lineheight = .85, family = "Saira", fontface = "bold", inherit.aes = FALSE) +
+    scale_fill_gradient2(low = "#8E3B36", mid = "#2B2B31", high = "#2F7A4D", midpoint = .5, limits = c(0, 1)) +
     scale_x_discrete(drop = FALSE, labels = c(ord, "Pairwise W-L / %"), position = "top", expand = expansion(add = c(.5, 1))) +
     labs(x = NULL, y = NULL) + theme_gts() +
-    theme(panel.grid = element_blank(), axis.text.x.top = element_text(angle = 55, hjust = 0, vjust = 0, size = 7.5, colour = "#bdbdbd"),
-          axis.text.y = element_text(colour = "#e8e8e8", size = 7.5, face = "bold"), plot.margin = margin(4, 26, 2, 0))
+    theme(panel.grid = element_blank(), axis.text.x.top = element_text(angle = 55, hjust = 0, vjust = 0, size = 7.5, colour = "#C4C0B5"),
+          axis.text.y = element_text(colour = "#F4F1E8", size = 7.5, face = "bold"), plot.margin = margin(4, 26, 2, 0))
   svg_chart(p, w = 4.1, h = 4.6)
 }
 
@@ -545,9 +545,9 @@ contract_value <- function(D) {
   p <- ggplot(v, aes(salary, Lineup)) +
     geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "#555555", linewidth = .6, linetype = "22") +
     geom_point(aes(colour = pos), size = 1.9, alpha = .85) +
-    ggrepel::geom_text_repel(data = lab %>% filter(up), aes(label = txt), colour = "#e8e8e8", size = 2.7, family = "Inter",
+    ggrepel::geom_text_repel(data = lab %>% filter(up), aes(label = txt), colour = "#F4F1E8", size = 2.7, family = "Saira",
                              nudge_y = 25, segment.colour = "#444", min.segment.length = 0, seed = 1, max.overlaps = Inf) +
-    ggrepel::geom_text_repel(data = lab %>% filter(!up), aes(label = txt), colour = "#9a9a9a", size = 2.7, family = "Inter",
+    ggrepel::geom_text_repel(data = lab %>% filter(!up), aes(label = txt), colour = "#A29E93", size = 2.7, family = "Saira",
                              nudge_y = -25, segment.colour = "#444", min.segment.length = 0, seed = 1, max.overlaps = Inf) +
     scale_colour_manual(values = POS_COLS) + scale_x_continuous(labels = function(x) paste0("$", x)) +
     labs(x = "2026 salary", y = "Lineup points") + theme_gts()
@@ -571,14 +571,14 @@ score_range <- function(D) {
   lg <- median(d$points)
   p <- ggplot(d, aes(points, Name)) +
     geom_vline(xintercept = lg, colour = "#555555", linetype = "22", linewidth = .5) +
-    geom_point(colour = "#bdbdbd", alpha = .7, size = 1.9) +
+    geom_point(colour = "#C4C0B5", alpha = .7, size = 1.9) +
     geom_point(data = med %>% mutate(Name = factor(Name, levels = med$Name)), aes(m, Name), shape = 124, size = 6, colour = GOLD) +
-    annotate("text", x = lg, y = nrow(med) + .7, label = paste("League median", fmt1(lg)), colour = "#8a8a8a", size = 2.7, family = "Inter") +
+    annotate("text", x = lg, y = nrow(med) + .7, label = paste("League median", fmt1(lg)), colour = "#A29E93", size = 2.7, family = "Saira") +
     scale_y_discrete(expand = expansion(add = c(.6, 1.1))) +
     labs(x = "Weekly score", y = NULL) + theme_gts() +
-    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#e8e8e8", size = 9.5, face = "bold"))
+    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#F4F1E8", size = 9.5, face = "bold"))
   sec("range", "Score Range",
-      div(class = "key", HTML(sprintf('<span><i class="sw" style="background:#bdbdbd;border-radius:50%%"></i>Weekly score</span><span><i class="sw" style="background:%s;width:3px"></i>Team median</span><span><i class="dash"></i>League median</span>', GOLD))),
+      div(class = "key", HTML(sprintf('<span><i class="sw" style="background:#C4C0B5;border-radius:50%%"></i>Weekly score</span><span><i class="sw" style="background:%s;width:3px"></i>Team median</span><span><i class="dash"></i>League median</span>', GOLD))),
       svg_chart(p, w = 3.9, h = .9 + .28 * nrow(med)),
       div(class = "note", "Each dot is one weekly score. Teams sorted by median."))
 }
@@ -614,11 +614,11 @@ odds_movers <- function(D) {
     geom_segment(aes(x = t0, xend = t1, yend = Name, colour = up), linewidth = 1.1,
                  arrow = arrow(length = unit(.13, "cm"), type = "closed")) +
     geom_point(aes(x = t0), colour = "#5a5a5a", size = 1.6) +
-    geom_text(aes(x = xmax * 1.04, label = lbl), hjust = 0, colour = "#d6d6d6", size = 2.7, family = "Inter") +
+    geom_text(aes(x = xmax * 1.04, label = lbl), hjust = 0, colour = "#D9D5CA", size = 2.7, family = "Saira") +
     scale_colour_manual(values = c(`TRUE` = POS_C, `FALSE` = NEG_C)) +
     scale_x_continuous(labels = function(x) paste0(x, "%"), limits = c(0, xmax * 1.85), breaks = pretty(c(0, xmax), 4)) +
     labs(x = "Title odds", y = NULL) + theme_gts() +
-    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#e8e8e8", size = 9.5, face = "bold"))
+    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#F4F1E8", size = 9.5, face = "bold"))
   b <- d %>% slice_max(dt, n = 1, with_ties = FALSE); w <- d %>% slice_min(dt, n = 1, with_ties = FALSE)
   sec("movers", "Title Odds Movers", tag = "Sims by <b>Golden Ticket Sims</b>",
       p(class = "dek", sprintf("Title odds after week %d vs. after week %d.", W, W - 1)),
@@ -640,16 +640,16 @@ contract_timeline <- function(D) {
     arrange(Name, desc(year)) %>% group_by(Name) %>% mutate(x1 = cumsum(sal), x0 = x1 - sal) %>% ungroup()
   cols <- setNames(c(GOLD, "#B8963A", "#7A6420", "#4a4020", "#2f2a18", "#221f14")[seq_along(yrs)], yrs)
   p <- ggplot(d) +
-    geom_rect(aes(xmin = x0, xmax = x1, ymin = as.numeric(Name) - .38, ymax = as.numeric(Name) + .38, fill = year), colour = "#0a0a0a", linewidth = .5) +
+    geom_rect(aes(xmin = x0, xmax = x1, ymin = as.numeric(Name) - .38, ymax = as.numeric(Name) + .38, fill = year), colour = "#0B0B0C", linewidth = .5) +
     geom_text(data = d %>% filter(sal >= 32), aes(x = (x0 + x1) / 2, y = as.numeric(Name) + .1, label = paste0("$", sal),
-              colour = year %in% yrs[1:2]), size = 2.45, family = "Inter", fontface = "bold") +
+              colour = year %in% yrs[1:2]), size = 2.45, family = "Saira", fontface = "bold") +
     geom_text(data = d %>% filter(sal >= 32), aes(x = (x0 + x1) / 2, y = as.numeric(Name) - .2, label = n,
-              colour = year %in% yrs[1:2]), size = 2.05, family = "Inter") +
-    scale_fill_manual(values = cols) + scale_colour_manual(values = c(`TRUE` = "#0a0a0a", `FALSE` = "#e8e8e8")) +
+              colour = year %in% yrs[1:2]), size = 2.05, family = "Saira") +
+    scale_fill_manual(values = cols) + scale_colour_manual(values = c(`TRUE` = "#0B0B0C", `FALSE` = "#F4F1E8")) +
     scale_y_continuous(breaks = seq_along(ord), labels = ord, expand = c(0, .3)) +
     scale_x_continuous(labels = function(x) paste0("$", x), expand = expansion(mult = c(0, .02))) +
     labs(x = "Salary committed", y = NULL) + theme_gts() +
-    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#e8e8e8", size = 9.5, face = "bold"))
+    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#F4F1E8", size = 9.5, face = "bold"))
   sec("timeline", "Contract Timeline",
       div(class = "key", HTML(paste(sprintf('<span><i class="sw" style="background:%s"></i>%s</span>', cols[as.character(yrs)], yrs), collapse = ""))),
       svg_chart(p, w = 4, h = .9 + .34 * length(ord)),
@@ -695,18 +695,18 @@ season_heat <- function(D) {
   d <- D$res %>% filter(week <= W) %>%
     mutate(Name = factor(Name, levels = rev(ord)), fin = vapply(rank, finish_lbl, ""), r = pmin(rank, 12))
   p <- ggplot(d, aes(week, Name)) +
-    geom_tile(aes(fill = r), colour = "#0a0a0a", linewidth = 1.2) +
-    geom_text(aes(label = round(points), colour = r <= 3), size = 2.6, family = "Inter", fontface = "bold", nudge_y = .12) +
-    geom_text(aes(label = fin, colour = r <= 3), size = 1.75, family = "Inter", nudge_y = -.25, alpha = .85) +
+    geom_tile(aes(fill = r), colour = "#0B0B0C", linewidth = 1.2) +
+    geom_text(aes(label = round(points), colour = r <= 3), size = 2.6, family = "Saira", fontface = "bold", nudge_y = .12) +
+    geom_text(aes(label = fin, colour = r <= 3), size = 1.75, family = "Saira", nudge_y = -.25, alpha = .85) +
     scale_fill_gradientn(colours = c(GOLD, "#B8963A", "#5a4b1e", "#2a2a2a", "#161616"), values = c(0, .12, .35, .65, 1), limits = c(1, 12)) +
-    scale_colour_manual(values = c(`TRUE` = "#0a0a0a", `FALSE` = "#e8e8e8")) +
+    scale_colour_manual(values = c(`TRUE` = "#0B0B0C", `FALSE` = "#F4F1E8")) +
     scale_x_continuous(breaks = seq_len(W), labels = paste0("W", seq_len(W)), position = "top", expand = c(0, 0)) +
     labs(x = NULL, y = NULL) + theme_gts() +
-    theme(panel.grid = element_blank(), axis.text.y = element_text(colour = "#e8e8e8", size = 8.5, face = "bold"), axis.text.x = element_text(size = 7.5))
+    theme(panel.grid = element_blank(), axis.text.y = element_text(colour = "#F4F1E8", size = 8.5, face = "bold"), axis.text.x = element_text(size = 7.5))
   sec("heat", "Season Heat Map",
       p(class = "dek", "Every weekly score, shaded by that week's finish. Rows in standings order."),
       svg_chart(p, w = 4.2, h = .7 + .3 * length(ord)),
-      div(class = "key", HTML(sprintf('<span><i class="sw" style="background:%s"></i>1st</span><span><i class="sw" style="background:#5a4b1e"></i>Middle</span><span><i class="sw" style="background:#161616;border:1px solid #333"></i>12th</span>', GOLD))),
+      div(class = "key", HTML(sprintf('<span><i class="sw" style="background:%s"></i>1st</span><span><i class="sw" style="background:#5a4b1e"></i>Middle</span><span><i class="sw" style="background:#161616;border:1px solid #2B2B31"></i>12th</span>', GOLD))),
       div(class = "note", "Big number: weekly score. Small: that week's finish."))
 }
 
@@ -795,14 +795,14 @@ final_range <- function(D) {
   p <- ggplot(d, aes(y = Name)) +
     geom_segment(aes(x = P10, xend = P90, yend = Name), colour = "#4a4020", linewidth = 4.2, lineend = "round") +
     geom_point(aes(x = Proj), shape = 124, size = 6, colour = GOLD) +
-    geom_point(aes(x = Current), colour = "#F2F2F2", size = 2.1) +
-    geom_text(aes(x = P90, label = round(Proj)), hjust = -.6, colour = "#d6d6d6", size = 2.9, family = "Inter", fontface = "bold") +
+    geom_point(aes(x = Current), colour = "#F4F1E8", size = 2.1) +
+    geom_text(aes(x = P90, label = round(Proj)), hjust = -.6, colour = "#D9D5CA", size = 2.9, family = "Saira", fontface = "bold") +
     scale_x_continuous(expand = expansion(mult = c(.02, .16))) +
     labs(x = "Final F1 points", y = NULL) + theme_gts() +
-    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#e8e8e8", size = 9.5, face = "bold"))
+    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#F4F1E8", size = 9.5, face = "bold"))
   sec("finalrange", "Projected Final Range", kicker = "GTS Sim Center", tag = "Sims by <b>Golden Ticket Sims</b>",
       p(class = "dek", sprintf("Where each team's season could end after week %d, from the season sim.", LAST_WEEK)),
-      div(class = "key", HTML(sprintf('<span><i class="sw" style="background:#4a4020"></i>10th to 90th percentile</span><span><i class="sw" style="background:%s;width:3px"></i>Projected</span><span><i class="sw" style="background:#F2F2F2;border-radius:50%%"></i>F1 now</span>', GOLD))),
+      div(class = "key", HTML(sprintf('<span><i class="sw" style="background:#4a4020"></i>10th to 90th percentile</span><span><i class="sw" style="background:%s;width:3px"></i>Projected</span><span><i class="sw" style="background:#F4F1E8;border-radius:50%%"></i>F1 now</span>', GOLD))),
       svg_chart(p, w = 4, h = .9 + .28 * nrow(d)),
       div(class = "note", "Bar: the middle 80% of simulated final F1 totals. Gold mark and number: projected final F1 (sim average). Dot: F1 points so far. Sorted by projection."))
 }
@@ -848,12 +848,12 @@ returning_production <- function(D) {
            pl = pmap_chr(list(player_name, as.character(Name)), function(p, o) team_cell(short_name(p), o)),
            pc = paste0('<span class="big">', fmt1(pts), '</span>'))
   p <- ggplot(t, aes(y = Name)) +
-    geom_col(aes(x = 100), fill = "#1c1c1c", width = .62) +
+    geom_col(aes(x = 100), fill = "#222227", width = .62) +
     geom_col(aes(x = pct), fill = GOLD, width = .62) +
-    geom_text(aes(x = 103, label = sprintf("%d%%  ·  %s of %s", round(pct), round(ret), round(tot))), hjust = 0, colour = "#d6d6d6", size = 2.7, family = "Inter") +
+    geom_text(aes(x = 103, label = sprintf("%d%%  ·  %s of %s", round(pct), round(ret), round(tot))), hjust = 0, colour = "#D9D5CA", size = 2.7, family = "Saira") +
     scale_x_continuous(limits = c(0, 168), breaks = c(0, 50, 100), labels = c("0%", "50%", "100%")) +
     labs(x = NULL, y = NULL) + theme_gts() +
-    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#e8e8e8", size = 9.5, face = "bold"))
+    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#F4F1E8", size = 9.5, face = "bold"))
   hi <- t %>% slice_max(pct, n = 1, with_ties = FALSE); lo <- t %>% slice_min(pct, n = 1, with_ties = FALSE)
   sec("returning", "Returning Production",
       p(class = "dek", "How much of each team's 2026 lineup scoring is signed for 2027."),
@@ -872,15 +872,15 @@ buying_power <- function(D) {
   p <- ggplot(d, aes(y = Name)) +
     geom_vline(data = tg, aes(xintercept = tag), colour = "#8a7a35", linetype = "22", linewidth = .45) +
     geom_text(data = tg %>% mutate(y = nrow(d) + .85 + .7 * ((row_number() - 1) %% 2)), aes(x = tag, y = y, label = paste0(pos, " $", tag)),
-              colour = "#b9a24e", size = 2.3, family = "Inter", inherit.aes = FALSE) +
+              colour = "#b9a24e", size = 2.3, family = "Saira", inherit.aes = FALSE) +
     geom_col(aes(x = CapSpace, fill = ok), width = .62) +
     geom_vline(xintercept = 0, colour = "#555") +
-    geom_text(aes(x = pmax(CapSpace, 0) + (hi - lo) * .02, label = money_s(CapSpace)), hjust = 0, colour = "#e8e8e8", size = 2.8, family = "Inter", fontface = "bold") +
+    geom_text(aes(x = pmax(CapSpace, 0) + (hi - lo) * .02, label = money_s(CapSpace)), hjust = 0, colour = "#F4F1E8", size = 2.8, family = "Saira", fontface = "bold") +
     scale_fill_manual(values = c(`TRUE` = GOLD, `FALSE` = NEG_C)) +
     scale_x_continuous(limits = c(lo * 1.05, hi * 1.25), labels = function(x) money_s(x)) +
     scale_y_discrete(expand = expansion(add = c(.6, 2))) +
     labs(x = "2027 cap space", y = NULL) + theme_gts() +
-    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#e8e8e8", size = 9.5, face = "bold"))
+    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#F4F1E8", size = 9.5, face = "bold"))
   n_top <- sum(D$cc$CapSpace >= max(tg$tag)); n_any <- sum(D$cc$CapSpace >= min(tg$tag))
   top_pos <- tg$pos[which.max(tg$tag)]
   fa <- D$fas %>% filter(pos %in% tg$pos) %>% arrange(desc(Pts)) %>% head(5) %>% left_join(tg, by = "pos") %>%
@@ -933,15 +933,15 @@ owner_history <- function(D) {
     geom_hline(yintercept = 1, colour = GOLD, linewidth = .35, linetype = "22") +
     geom_hline(yintercept = 3, colour = "#8a7a35", linewidth = .35, linetype = "22") +
     geom_hline(yintercept = 6, colour = "#3a3a3a", linewidth = .35, linetype = "22") +
-    geom_line(colour = "#7a7a7a", linewidth = .8) +
+    geom_line(colour = "#8A867C", linewidth = .8) +
     geom_point(aes(colour = fin == 1), size = 3.4) +
-    geom_text(aes(label = fin), colour = "#0a0a0a", size = 1.9, family = "Inter", fontface = "bold") +
+    geom_text(aes(label = fin), colour = "#0B0B0C", size = 1.9, family = "Saira", fontface = "bold") +
     facet_wrap(~ owner, ncol = 3) +
-    scale_colour_manual(values = c(`TRUE` = GOLD, `FALSE` = "#d6d6d6")) +
+    scale_colour_manual(values = c(`TRUE` = GOLD, `FALSE` = "#D9D5CA")) +
     scale_y_reverse(limits = c(12.5, .5), breaks = c(1, 6, 12)) +
     scale_x_continuous(breaks = yrs, labels = paste0("'", substr(yrs, 3, 4)), expand = expansion(add = .45)) +
     labs(x = NULL, y = NULL) + theme_gts() +
-    theme(strip.text = element_text(colour = "#e8e8e8", face = "bold", size = 8.5, hjust = 0), panel.grid.major.x = element_blank(),
+    theme(strip.text = element_text(colour = "#F4F1E8", face = "bold", size = 8.5, hjust = 0), panel.grid.major.x = element_blank(),
           axis.text = element_text(size = 6.5), panel.spacing = unit(.5, "lines"))
   sec("ownerhist", "Owner History",
       p(class = "dek", sprintf("Each current owner's finish by season, %d to %d.", min(yrs), max(yrs))),
@@ -961,14 +961,14 @@ career_h2h <- function(D) {
   mm <- m %>% mutate(share = wn / n, lbl = round(100 * share), owner = factor(owner, levels = rev(ord)), owner_o = factor(owner_o, levels = ord))
   tot <- rec %>% transmute(owner = factor(owner, levels = rev(ord)), lbl = sprintf("%s\n%d%%", wl(W, L), round(100 * pct)))
   p <- ggplot(mm, aes(owner_o, owner)) +
-    geom_tile(aes(fill = share), colour = "#0a0a0a", linewidth = .8) +
-    geom_text(aes(label = lbl), colour = "#f2f2f2", size = 2.3, family = "Inter", fontface = "bold") +
-    geom_text(data = tot, aes(x = length(ord) + 2, y = owner, label = lbl), colour = "#ffffff", size = 1.95, lineheight = .85, family = "Inter", fontface = "bold", inherit.aes = FALSE) +
-    scale_fill_gradient2(low = "#8E3B36", mid = "#262626", high = "#2F7A4D", midpoint = .5, limits = c(0, 1)) +
+    geom_tile(aes(fill = share), colour = "#0B0B0C", linewidth = .8) +
+    geom_text(aes(label = lbl), colour = "#F4F1E8", size = 2.3, family = "Saira", fontface = "bold") +
+    geom_text(data = tot, aes(x = length(ord) + 2, y = owner, label = lbl), colour = "#F4F1E8", size = 1.95, lineheight = .85, family = "Saira", fontface = "bold", inherit.aes = FALSE) +
+    scale_fill_gradient2(low = "#8E3B36", mid = "#2B2B31", high = "#2F7A4D", midpoint = .5, limits = c(0, 1)) +
     scale_x_discrete(position = "top", expand = expansion(add = c(.5, 3))) +
     labs(x = NULL, y = NULL) + theme_gts() +
-    theme(panel.grid = element_blank(), axis.text.x.top = element_text(angle = 55, hjust = 0, vjust = 0, size = 7.5, colour = "#bdbdbd"),
-          axis.text.y = element_text(colour = "#e8e8e8", size = 7.5, face = "bold"), plot.margin = margin(4, 26, 2, 0))
+    theme(panel.grid = element_blank(), axis.text.x.top = element_text(angle = 55, hjust = 0, vjust = 0, size = 7.5, colour = "#C4C0B5"),
+          axis.text.y = element_text(colour = "#F4F1E8", size = 7.5, face = "bold"), plot.margin = margin(4, 26, 2, 0))
   b <- m %>% filter(n >= 18) %>% mutate(s = wn / n) %>% slice_max(s, n = 1, with_ties = FALSE)
   sec("careerh2h", "Career Head to Head",
       p(class = "dek", sprintf("Row owner's record against each column owner, every week both played, %s.", and_list(c(HIST_YEARS, SEASON)))),

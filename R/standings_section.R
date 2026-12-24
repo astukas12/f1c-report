@@ -5,7 +5,7 @@
 
 HIST_YEARS <- c(2022, 2023, 2025)
 F1_STD     <- c(15, 10, 7, 4, 2, 1, rep(0, 7))
-RACE_COLS  <- c("#E8C547", "#5b9cf5", "#4cc38a", "#e5484d", "#c084fc", "#f59e0b")
+RACE_COLS  <- c("#E6B53C", "#6CB6FF", "#4cc38a", "#e5484d", "#c084fc", "#f59e0b")
 GHOST      <- "#a8954a"
 
 # Weekly scores of past seasons, from data/cache/history-<year>.rds (R/cache.R)
@@ -72,7 +72,7 @@ race_chart <- function(res, st, hp, week) {
     geom_line(data = cur %>% filter(Name %in% top), aes(week, y, group = Name, colour = Name), linewidth = 1.4) +
     geom_point(data = cur %>% filter(Name %in% top, week == !!week), aes(week, y, colour = Name), size = 2.2) +
     geom_segment(data = lab, aes(x = week + .04, xend = week + .22, y = y, yend = ly), colour = "#333333", linewidth = .3) +
-    geom_text(data = lab, aes(week + .26, ly, label = txt), colour = lab$col, fontface = lab$face, hjust = 0, size = 3, family = "Inter") +
+    geom_text(data = lab, aes(week + .26, ly, label = txt), colour = lab$col, fontface = lab$face, hjust = 0, size = 3, family = "Saira") +
     scale_colour_manual(values = pal) +
     scale_x_continuous(breaks = seq_len(week), labels = paste0("W", seq_len(week)), limits = c(1, week + 1.9), expand = c(.02, 0)) +
     scale_y_continuous(limits = c(0, ceiling((ymax + 2) / 5) * 5), expand = c(0, 0)) +
@@ -90,18 +90,18 @@ finish_grid_chart <- function(res, st, week) {
            lbl = ifelse(rank == floor(rank), as.character(rank), paste0("T", floor(rank))))
   tot <- st %>% transmute(Name = factor(Name, levels = rev(ord)), F1Pts)
   p <- ggplot(d, aes(week, Name)) +
-    geom_tile(aes(fill = band), colour = "#0a0a0a", linewidth = 1.6) +
-    geom_text(aes(label = lbl, colour = band), size = 3.3, family = "Inter", fontface = "bold") +
-    geom_text(data = tot, aes(x = week + .9, y = Name, label = vapply(F1Pts, fmtpt, "")), colour = "#ffffff", size = 3.5,
-              family = "Inter", fontface = "bold", hjust = 1, inherit.aes = FALSE) +
-    scale_fill_manual(values = c(win = "#E8C547", pod = "#7a6a25", pts = "#2c2c2c", out = "#141414")) +
-    scale_colour_manual(values = c(win = "#0a0a0a", pod = "#ffffff", pts = "#d6d6d6", out = "#555555")) +
+    geom_tile(aes(fill = band), colour = "#0B0B0C", linewidth = 1.6) +
+    geom_text(aes(label = lbl, colour = band), size = 3.3, family = "Saira", fontface = "bold") +
+    geom_text(data = tot, aes(x = week + .9, y = Name, label = vapply(F1Pts, fmtpt, "")), colour = "#F4F1E8", size = 3.5,
+              family = "Saira", fontface = "bold", hjust = 1, inherit.aes = FALSE) +
+    scale_fill_manual(values = c(win = "#E6B53C", pod = "#7a6a25", pts = "#2c2c2c", out = "#16161A")) +
+    scale_colour_manual(values = c(win = "#0B0B0C", pod = "#F4F1E8", pts = "#D9D5CA", out = "#555555")) +
     scale_x_continuous(breaks = c(seq_len(week), week + .75), labels = c(paste0("W", seq_len(week)), "F1"),
                        position = "top", expand = expansion(add = c(.5, .3))) +
     labs(x = NULL, y = NULL) + theme_gts() +
-    theme(panel.grid = element_blank(), axis.text.y = element_text(colour = "#e8e8e8", size = 10, face = "bold"))
+    theme(panel.grid = element_blank(), axis.text.y = element_text(colour = "#F4F1E8", size = 10, face = "bold"))
   tagList(svg_chart(p, h = 1.2 + .36 * length(ord)),
-          div(class = "key", HTML('<span><i class="sw" style="background:#E8C547"></i>Won the week</span><span><i class="sw" style="background:#7a6a25"></i>Podium</span><span><i class="sw" style="background:#2c2c2c"></i>Points finish</span><span><i class="sw" style="background:#141414;border:1px solid #333"></i>No points</span>')))
+          div(class = "key", HTML('<span><i class="sw" style="background:#E6B53C"></i>Won the week</span><span><i class="sw" style="background:#7a6a25"></i>Podium</span><span><i class="sw" style="background:#2c2c2c"></i>Points finish</span><span><i class="sw" style="background:#16161A;border:1px solid #2B2B31"></i>No points</span>')))
 }
 
 # ---- 4. historical context --------------------------------------------------------------------
@@ -155,9 +155,9 @@ settle_chart <- function(hp, week) {
   rho <- hp %>% group_by(week) %>% summarise(v = 100 * cor(pos, final, method = "spearman"), .groups = "drop") %>% filter(week < max(week))
   now <- rho %>% filter(week == !!week)
   p <- ggplot(rho, aes(week, v)) +
-    geom_line(colour = "#6a6a6a", linewidth = 1) + geom_point(colour = "#6a6a6a", size = 1.4) +
+    geom_line(colour = "#77736A", linewidth = 1) + geom_point(colour = "#77736A", size = 1.4) +
     geom_point(data = now, colour = GOLD, size = 3.6) +
-    geom_text(data = now, aes(label = paste0("Week ", week, ": ", round(v))), colour = GOLD, size = 3.2, family = "Inter",
+    geom_text(data = now, aes(label = paste0("Week ", week, ": ", round(v))), colour = GOLD, size = 3.2, family = "Saira",
               fontface = "bold", hjust = 0, nudge_x = .5, nudge_y = -7) +
     scale_x_continuous(breaks = c(1, 4, 8, 12, 17), labels = function(x) paste0("W", x)) +
     scale_y_continuous(limits = c(0, 100), breaks = c(0, 50, 100)) +

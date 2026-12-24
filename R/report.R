@@ -8,7 +8,7 @@ LAST_WEEK <- 18            # final F1C week (MFL endWeek)
 SLOTS5    <- c("QB", "RB", "WR", "TE", "FLEX")
 PRIOR_K   <- 4             # ETR preseason prior counts as this many weeks of results in the season sim
 ROS_N     <- 50000
-GOLD      <- "#E8C547"
+GOLD      <- "#E6B53C"
 
 # ---- data -------------------------------------------------------------------------
 
@@ -309,19 +309,19 @@ tile <- function(label, value, sub = NULL) div(class = "tile", div(class = "tile
 # ---- charts: one shared theme, direct labels, inline SVG ---------------------------------
 
 theme_gts <- function() {
-  theme_minimal(base_family = "Inter", base_size = 11) +
-    theme(plot.background = element_rect(fill = "#0a0a0a", colour = NA),
-          panel.background = element_rect(fill = "#0a0a0a", colour = NA),
-          panel.grid.major = element_line(colour = "#1c1c1c", linewidth = .35),
+  theme_minimal(base_family = "Saira", base_size = 11) +
+    theme(plot.background = element_rect(fill = "#0B0B0C", colour = NA),
+          panel.background = element_rect(fill = "#0B0B0C", colour = NA),
+          panel.grid.major = element_line(colour = "#222227", linewidth = .35),
           panel.grid.minor = element_blank(),
-          axis.text = element_text(colour = "#7a7a7a", size = 9),
-          axis.title = element_text(colour = "#5c5c5c", size = 8.5),
+          axis.text = element_text(colour = "#8A867C", size = 9),
+          axis.title = element_text(colour = "#77736A", size = 8.5),
           legend.position = "none",
           plot.margin = margin(6, 6, 4, 2))
 }
 
 svg_chart <- function(p, w = 6.4, h = 4.4) {
-  s <- svglite::svgstring(width = w, height = h, bg = "#0a0a0a", standalone = FALSE, web_fonts = NULL)
+  s <- svglite::svgstring(width = w, height = h, bg = "#0B0B0C", standalone = FALSE, web_fonts = NULL)
   print(p); dev.off()
   x <- as.character(s())
   x <- sub("<svg ", '<svg preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block" ', x)
@@ -395,7 +395,7 @@ gts_footer <- function() {
 
 # Lines with a label at each line's end instead of a legend. hi = names drawn in colour, the rest grey.
 label_lines <- function(d, x, y, group, hi, me = NULL, ylab = NULL, yrev = FALSE, ysuffix = "", h = 4.2) {
-  cols <- c("#E8C547", "#5b9cf5", "#4cc38a", "#e5484d", "#c084fc", "#f59e0b")
+  cols <- c("#E6B53C", "#6CB6FF", "#4cc38a", "#e5484d", "#c084fc", "#f59e0b")
   hi <- head(hi, length(cols))
   pal <- setNames(rep("#3a3a3a", length(unique(d[[group]]))), unique(d[[group]]))
   pal[hi] <- cols[seq_along(hi)]
@@ -414,7 +414,7 @@ label_lines <- function(d, x, y, group, hi, me = NULL, ylab = NULL, yrev = FALSE
     geom_line(data = d %>% filter(hl), linewidth = 1.3) +
     geom_point(data = d %>% filter(hl), size = 1.8) +
     geom_text(data = ends, aes(y = ly, label = paste0(g, "  ", y, ysuffix)), hjust = 0, nudge_x = .12, size = 3.1,
-              family = "Inter", fontface = "bold") +
+              family = "Saira", fontface = "bold") +
     scale_colour_manual(values = pal) +
     scale_x_continuous(breaks = unique(d$x), labels = paste0("W", unique(d$x)), expand = expansion(mult = c(.03, .38))) +
     labs(x = NULL, y = ylab) + theme_gts()

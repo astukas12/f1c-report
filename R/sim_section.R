@@ -25,7 +25,7 @@ odds_by_week_chart <- function(hist, odds, week) {
     geom_line(data = d %>% filter(!Name %in% top), aes(week, T, group = Name), colour = "#3a3a3a", linewidth = .7) +
     geom_line(data = d %>% filter(Name %in% top), aes(week, T, colour = Name, group = Name), linewidth = 1.4) +
     geom_point(data = d %>% filter(Name %in% top), aes(week, T, colour = Name), size = 1.9) +
-    geom_text(data = lab, aes(week + .2, ly, label = paste0(T, "% ", Name), colour = Name), hjust = 0, size = 3.1, family = "Inter", fontface = "bold") +
+    geom_text(data = lab, aes(week + .2, ly, label = paste0(T, "% ", Name), colour = Name), hjust = 0, size = 3.1, family = "Saira", fontface = "bold") +
     scale_colour_manual(values = pal) +
     scale_x_continuous(breaks = seq_len(week), labels = paste0("W", seq_len(week)), limits = c(1, week + 1.4)) +
     scale_y_continuous(labels = function(x) paste0(x, "%"), limits = c(0, max(d$T) + 3)) +
@@ -38,12 +38,12 @@ proj_range_chart <- function(odds) {
   r <- r %>% mutate(Name = factor(Name, levels = rev(r$Name)))
   p <- ggplot(r) +
     geom_segment(aes(x = P10, xend = P90, y = Name, yend = Name), colour = "#3a3a3a", linewidth = 3, lineend = "round") +
-    geom_point(aes(Current, Name), colour = "#8a8a8a", size = 2) +
+    geom_point(aes(Current, Name), colour = "#A29E93", size = 2) +
     geom_point(aes(Proj, Name), colour = GOLD, size = 3) +
-    geom_text(aes(P90 + 3, Name, label = round(Proj)), colour = "#e8e8e8", size = 3, hjust = 0, family = "Inter", fontface = "bold") +
+    geom_text(aes(P90 + 3, Name, label = round(Proj)), colour = "#F4F1E8", size = 3, hjust = 0, family = "Saira", fontface = "bold") +
     scale_x_continuous(limits = c(0, max(r$P90) + 15)) +
     labs(x = "F1 points", y = NULL) + theme_gts() +
-    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#e8e8e8", size = 10, face = "bold"))
+    theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = "#F4F1E8", size = 10, face = "bold"))
   svg_chart(p, h = 4.8)
 }
 

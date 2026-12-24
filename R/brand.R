@@ -25,7 +25,7 @@ phone_shots <- function(html, n = 3, frame_h = 1400) {
   edge <- "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
   total <- n * frame_h
   wrap <- tempfile(fileext = ".html")
-  writeLines(sprintf('<!doctype html><html><body style="margin:0;background:#0a0a0a"><iframe src="file:///%s" style="border:0;width:390px;height:%dpx;display:block"></iframe></body></html>',
+  writeLines(sprintf('<!doctype html><html><body style="margin:0;background:#0B0B0C"><iframe src="file:///%s" style="border:0;width:390px;height:%dpx;display:block"></iframe></body></html>',
                      normalizePath(html, "/"), total), wrap)
   full <- tempfile(fileext = ".png")
   if (!exists("edge_run")) source("R/edge.R")
