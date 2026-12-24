@@ -424,3 +424,33 @@ table.mt.st col:last-child { width: 3rem !important; }
 
 // Page nav bleeds to the screen edge on phones; let its wrapper show that instead of scrolling sideways
 .cell-output-display:has(> .toc-bar) { overflow: visible; }
+
+/* ---- GTS ad (from gts-ad-final.html; .row renamed .gts-row) ---- */
+.gts-ad{background:#16161A;border:1px solid #2B2B31;border-radius:6px;padding:12px 14px;font-family:Saira,sans-serif;color:#F4F1E8;margin:2rem 0 .4rem}
+.gts-ad .gts-row{display:grid;grid-template-columns:200px 1fr auto;gap:26px;align-items:center}
+.gts-ad .lock{position:relative;width:200px}.gts-ad .wm{position:absolute;left:38%;top:12%;font:700 12.5px Saira,sans-serif;color:#E6B53C;white-space:nowrap;letter-spacing:.02em}
+.gts-ad .logo{width:100%;height:auto;display:block}
+.gts-ad .k{color:#E6B53C;font-weight:700;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.gts-ad .t{font-weight:700;font-size:17px;line-height:1.2;margin:2px 0 3px}
+.gts-ad .s{font-size:13px;color:#A29E93;line-height:1.4}
+.gts-ad .btns{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.gts-ad .b1,.gts-ad .b2{font:600 13px Saira,sans-serif;border-radius:6px;padding:6px 12px;text-align:center;white-space:nowrap;cursor:pointer;text-decoration:none}
+.gts-ad .b1{background:#E6B53C;color:#0B0B0C !important;font-weight:700}
+.gts-ad .b2{background:none;border:1px solid #E6B53C;color:#E6B53C}
+.gts-ad .b2[aria-expanded=true]{background:#2B2B31;border-color:#2B2B31;color:#F4F1E8}
+.gts-ad .more{border-top:1px solid #2B2B31;margin-top:12px;padding-top:10px;font-size:13px;line-height:1.5;color:#D9D5CA}
+.gts-ad .more h4{margin:0 0 4px;font-size:13px;color:#F4F1E8;font-weight:700;letter-spacing:0;text-transform:none}
+.gts-ad .more ul{margin:4px 0 10px;padding-left:18px}
+.gts-ad .more li{margin:2px 0}
+.gts-ad .sp{color:#A29E93;font-size:12px;margin-bottom:10px}
+.gts-ad .slack{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#1d1a10;border:1px solid #3a3210;border-radius:6px;padding:8px 10px}
+.gts-ad .slack b{color:#E6B53C}
+@media (max-width:560px){
+ .gts-ad .gts-row{grid-template-columns:1fr;gap:8px}
+ .gts-ad .lock{width:220px}.gts-ad .wm{font-size:13.5px}
+ .gts-ad .t{font-size:15px}
+ .gts-ad .btns{grid-column:1/-1;flex-direction:row}
+ .gts-ad .btns>*{flex:1}
+ .gts-ad .slack .b1{width:100%;box-sizing:border-box}
+}
+/* ---- end GTS ad ---- */

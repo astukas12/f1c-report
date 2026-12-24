@@ -374,14 +374,37 @@ toc_bar <- function(items) {
 
 gts_href <- function() if (gts_link_ok()) GTS_URL else "#"
 
+# Sponsor box: the approved Golden Ticket Sims ad (project file gts-ad/gts-ad-final.html, 24 Dec 2026). Copy kept word for
+# word. Its .row class is renamed .gts-row here because Bootstrap styles .row. Styles in styles.scss under "GTS ad".
+GTS_SLACK <- "https://join.slack.com/t/goldenticketsims/shared_invite/zt-3mrzaphb9-m6c7B4CZaJu6pcEuWTJtSw"
 ad_card <- function() {
-  div(class = "ad",
-      tags$img(src = logo_small(), alt = ""),
-      div(div(class = "ad-kick", "Golden Ticket Sims"),
-          div(class = "ad-title", "Simulations for DraftKings contests."),
-          div(class = "ad-body", paste(GTS_SPORTS, collapse = " \u00b7 ")),
-          div(class = "ad-price", GTS_PRICE)),
-      if (gts_link_ok()) div(class = "ad-cta", tags$a(class = "ad-btn", href = GTS_URL, target = "_blank", rel = "noopener", GTS_CTA)))
+  logo <- base64enc::dataURI(file = "assets/gts-mark.png", mime = "image/png")
+  HTML(paste0('<div class="gts-ad"><div class="gts-row">
+<div class="lock"><img class="logo" src="', logo, '" alt=""><span class="wm">GOLDEN TICKET SIMS</span></div>
+<div><div class="t">Daily Fantasy Sports Simulation App</div>
+</div>
+<div class="btns">
+<button class="b2" type="button" aria-expanded="false">More info</button></div>
+</div><div class="more" hidden>
+<h4>What it does</h4>
+Golden Ticket Sims takes you from start to finish on DraftKings, all in one app.
+<ul>
+<li><b>Sims the slate:</b> every game played out thousands of times, and the sims are fully customizable</li>
+<li><b>Reads your contests:</b> field size, entry count and payouts for the DraftKings contests you entered</li>
+<li><b>Builds your lineups:</b> lineups made for each of those contests, not one generic set</li>
+<li><b>Keeps them current:</b> news and late swaps handled up to lock</li>
+</ul>
+<div class="sp">NFL \u00b7 CFB \u00b7 NBA \u00b7 CBB \u00b7 NHL \u00b7 MMA \u00b7 NASCAR \u00b7 F1 \u00b7 Golf \u00b7 Tennis</div>
+<div class="slack"><span><b>Start your free trial today</b></span>
+<a class="b1" href="', GTS_SLACK, '" target="_blank" rel="noopener">Join the Slack</a></div>
+</div></div>
+<script>
+document.querySelectorAll(".gts-ad:not([data-on])").forEach(function(ad){
+  ad.setAttribute("data-on", "1");
+  var b=ad.querySelector(".b2"), m=ad.querySelector(".more");
+  b.addEventListener("click",function(){var o=m.hidden; m.hidden=!o; b.setAttribute("aria-expanded",o); b.textContent=o?"Close":"More info";});
+});
+</script>'))
 }
 
 gts_footer <- function() {
