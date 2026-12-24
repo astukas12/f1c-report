@@ -18,7 +18,7 @@ html, body { width: 540px; height: 675px; background: #0B0B0C; color: #F4F1E8; o
 .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
 .kicker { color: #E6B53C; font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
 .title { font-size: 30px; font-weight: 800; color: #F4F1E8; letter-spacing: -.02em; margin-top: 4px; line-height: 1.05; }
-.logo { width: 46px; height: 46px; object-fit: contain; border-radius: 6px; }
+.logo { height: 46px; width: auto; object-fit: contain; }
 .cols, .row { display: grid; align-items: center; column-gap: 8px; }
 .cols { color: #77736A; font-size: 9px; letter-spacing: .12em; text-transform: uppercase;
   padding-bottom: 6px; border-bottom: 1px solid #2B2B31; }
@@ -46,7 +46,7 @@ html, body { width: 540px; height: 675px; background: #0B0B0C; color: #F4F1E8; o
 '
 
 card_page <- function(body) {
-  logo <- base64enc::dataURI(file = "assets/logo.png", mime = "image/png")
+  logo <- base64enc::dataURI(file = "assets/gts-mark.png", mime = "image/png")
   # Sponsor line (R/brand.R): every card footer credits Golden Ticket Sims, plus the promo once it is set
   if (!exists("GTS_PROMO")) source("R/brand.R")
   promo   <- if (nzchar(GTS_PROMO) && GTS_PROMO != "GTS_PROMO") paste0(" · ", esc(GTS_PROMO)) else ""

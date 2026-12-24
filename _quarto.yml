@@ -20,7 +20,7 @@ website:
   site-url: "https://astukas12.github.io/f1c-report"
   open-graph: true
   navbar:
-    logo: assets/logo-sm.png
+    logo: assets/gts-mark-sm.png
     left:
       - text: "Latest"
         href: index.qmd

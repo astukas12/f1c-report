@@ -9,12 +9,13 @@ GTS_CTA     <- "Run the sims"
 
 gts_link_ok <- function() !identical(GTS_URL, "GTS_URL") && nzchar(GTS_URL)
 
-# Small logo for embedding (the full one is 1.7 MB); built once from assets/logo.png
-logo_small <- function(px = 192) {
-  out <- "assets/logo-sm.png"
+# Small logo for embedding: the Golden Ticket Sims mark (dog with the sim-curve tail, from GTS/Common/brand/gts_mark.png,
+# 540x336, transparent). Built once into assets/gts-mark-sm.png at its own aspect ratio.
+logo_small <- function(px = 160) {
+  out <- "assets/gts-mark-sm.png"
   if (!file.exists(out)) {
-    img <- png::readPNG("assets/logo.png")
-    ragg::agg_png(out, width = px, height = px, background = "transparent")
+    img <- png::readPNG("assets/gts-mark.png")
+    ragg::agg_png(out, width = round(px * 540 / 336), height = px, background = "transparent")
     par(mar = c(0, 0, 0, 0)); plot.new(); rasterImage(img, 0, 0, 1, 1, interpolate = TRUE); dev.off()
   }
   base64enc::dataURI(file = out, mime = "image/png")
