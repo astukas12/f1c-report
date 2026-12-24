@@ -159,6 +159,18 @@ td.name span.strip { display:flex; gap:1px; width:6.6rem; margin-top:.3rem; }
 .pd { display:inline-block; width:.42rem; height:.42rem; border-radius:50%; background:var(--live); margin-right:.3rem; vertical-align:.05rem; animation:pulse 1.6s infinite; }
 .hide-sm { }
 @media (max-width:520px) { .hide-sm { display:none; } td, th { padding-left:.2rem; padding-right:.2rem; } .top a.lk { display:none; } }
+@media (max-width:400px) { .tabs .in { padding:0 6px; gap:0; } .tabs a { padding:0 .5rem; } main, .sb { padding-left:12px; padding-right:12px; } .top .in { padding:0 12px; } }
+/* wide screens: use the width. Standings beside What's Left, the two charts side by side, F1 table beside the links */
+@media (min-width:1000px) {
+  .top .in, .sb, .tabs .in { max-width:1240px; }
+  main { max-width:1240px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:32px; align-items:start; }
+  main > .status, main > #replay, main > #err, main > #charts { grid-column:1 / -1; }
+  #standings { grid-column:1; } #left { grid-column:2; }
+  #charts { columns:2; column-gap:32px; } #charts > h2:nth-of-type(2) { break-before:column; } #charts > * { break-inside:avoid; }
+  #f1sec { grid-column:1; } footer.app { grid-column:2; margin-top:1.9rem; padding-top:0; border-top:0; }
+  section { scroll-margin-top:96px; }
+}
+@media (min-width:1600px) { .top .in, .sb, .tabs .in, main { max-width:1440px; } }
 </style>
 </head>
 <body>
@@ -776,10 +788,13 @@ function setupTabs() {
   $("tabLineups").onclick = ev => { ev.preventDefault(); L.teams.forEach(t => openTeams.add(t.id)); if (LAST) render(LAST); $("standings").scrollIntoView(); };
   const secs = ["standings", "left", "charts", "f1sec"].map(id => $(id));
   const on = () => {
-    let cur = secs[0]; for (const sct of secs) if (sct.getBoundingClientRect().top < 140) cur = sct;
+    let cur = secs[0]; for (const sct of secs) { const t = sct.getBoundingClientRect().top; if (t < 140 && t > cur.getBoundingClientRect().top + 1) cur = sct; }
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = secs[secs.length - 1];
     tabs.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + cur.id && a.id !== "tabLineups"));
   };
   addEventListener("scroll", on, { passive: true }); on();
+  let rsW = innerWidth, rsT = 0;
+  addEventListener("resize", () => { clearTimeout(rsT); rsT = setTimeout(() => { if (innerWidth !== rsW && LAST) { rsW = innerWidth; render(LAST); } on(); }, 250); });
 }
 
 // ---------- "Updated 12s ago" ----------
@@ -910,7 +925,7 @@ function drawChart(svg, hist, k, col, fmt, ymaxOf, grid, gfmt, Hh) {
   const x = i => m.l + (W - m.l - m.r) * i / Math.max(1, nA - 1), y = v => m.t + (H - m.t - m.b) * (1 - v / ymax);
   let s = "";
   for (const v of grid.filter(v => v <= ymax)) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#2B2B31"/><text x="${m.l - 6}" y="${y(v) + 4}" fill="#74716a" font-size="11" text-anchor="end">${gfmt(v)}</text>`;
-  const ticks = Math.min(W < 500 ? 2 : 4, nA - 1); for (let j = 0; j <= ticks; j++) { const i = Math.round((nA - 1) * j / ticks);
+  const ticks = Math.min(W < 420 ? 1 : W < 640 ? 2 : 4, nA - 1); for (let j = 0; j <= ticks; j++) { const i = Math.round((nA - 1) * j / ticks);
     s += `<text x="${x(i)}" y="${H - 6}" fill="#74716a" font-size="11" text-anchor="${j === 0 ? "start" : j === ticks ? "end" : "middle"}">${esc(new Date(axis[i].t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}</text>`; }
   const ids = L.teams.map(t => t.id).sort((a, b) => (col[a] ? 1 : 0) - (col[b] ? 1 : 0));
   const labels = [];
