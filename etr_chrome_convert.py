@@ -6,7 +6,7 @@ Checks before saving: the browser's own checksums (row count and three column to
 the matchups are this NFL week's (ESPN scoreboard), so a stale or mis-copied table never becomes the week's file.
 Writes data/etr/ETR_Week<N>_Projections_<MMDD_HHMM>.csv in the same layout as the old automated pull.
 """
-import csv, datetime, json, os, sys, urllib.request
+import csv, datetime, json, os, sys, time, urllib.request
 
 IN = os.path.join("data", "etr", "incoming", "etr_chrome.txt")
 HDR = ["Player", "Pos", "Team", "Opp", "DK Proj", "FD Proj", "Std Proj", "Half PPR Proj", "Full PPR Proj", "FFPC Proj",
@@ -30,7 +30,12 @@ want = {"n": int(head["n"]), "full": float(head["full"]), "dk": float(head["dk"]
 if got != want: fail(f"copy does not match the browser: got {got}, browser {want}")
 
 def getj(u):
-    return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=30))
+    for k in range(3):  # ESPN/Sleeper sometimes give a one-off 403 or timeout; try 3 times, 15 s apart
+        try:
+            return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=30))
+        except Exception:
+            if k == 2: raise
+            time.sleep(15)
 week = int(getj("https://api.sleeper.app/v1/state/nfl")["week"])
 sb = getj(f"https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week={week}&dates=2026")
 pairs = set()
